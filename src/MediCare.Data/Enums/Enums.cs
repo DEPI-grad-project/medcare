@@ -1,0 +1,11 @@
+namespace MediCare.Data.Enums;
+
+// FROZEN from 29 Nov: never change existing values, only append new ones at the end.
+public enum AppointmentStatus { Pending = 0, Confirmed = 1, Rejected = 2, Cancelled = 3, Completed = 4 }
+public enum AppointmentType { Consultation = 0, FollowUp = 1, Emergency = 2 }
+public enum DoctorStatus { Pending = 0, Approved = 1, Rejected = 2, Suspended = 3 }
+public enum NotificationType
+{
+    AppointmentBooked = 0, AppointmentConfirmed = 1, AppointmentRejected = 2, AppointmentCancelled = 3,
+    AppointmentReminder = 4, PrescriptionReady = 5, RecordAdded = 6, DoctorApproved = 7, DoctorRejected = 8, System = 9
+}

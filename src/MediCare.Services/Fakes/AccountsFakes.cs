@@ -1,0 +1,163 @@
+using MediCare.Data.Enums;
+using MediCare.Services.Contracts.Accounts;
+using MediCare.Services.Contracts.Common;
+using MediCare.Services.Contracts.Doctors;
+using MediCare.Services.Contracts.Dtos;
+using Microsoft.Extensions.Logging;
+
+namespace MediCare.Services.Fakes;
+
+// Owner: Malak. Replace with the real Identity-based implementations.
+public class FakeAccountService : FakeBase, IAccountService
+{
+    private readonly FakeStore _s;
+    private readonly IDoctorProfileService _doctors;
+    public FakeAccountService(FakeStore s, IDoctorProfileService doctors) { _s = s; _doctors = doctors; }
+
+    public Task<ServiceResult<string>> RegisterPatientAsync(RegisterPatientRequest r, CancellationToken ct = default)
+    {
+        lock (_s.Lock)
+        {
+            if (_s.Patients.Any(p => p.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase))) return Fail<string>(ErrorCodes.Invalid, "Email already registered.");
+            var id = _s.NextId++;
+            _s.Patients.Add(new PatientProfileDto(id, "pat-user-" + id, r.FullName, r.Email, r.Phone, r.DateOfBirth, r.BloodType, r.Allergies, null, true));
+            return Ok("pat-user-" + id);
+        }
+    }
+
+    public async Task<ServiceResult<string>> RegisterDoctorAsync(RegisterDoctorRequest r, CancellationToken ct = default)
+    {
+        var userId = "doc-user-" + Guid.NewGuid().ToString("N")[..8];
+        var res = await _doctors.CreatePendingAsync(new CreateDoctorProfileRequest(userId, r.FullName, r.SpecializationId, r.City, r.Fee, null, null, r.LicenseNumber), ct);
+        return res.Success ? ServiceResult<string>.Ok(userId) : ServiceResult<string>.Fail(res.ErrorCode ?? ErrorCodes.Invalid, res.Message);
+    }
+
+    public Task<ServiceResult<SignInResultDto>> SignInAsync(SignInRequest r, CancellationToken ct = default) =>
+        Ok(new SignInResultDto("dev-patient", Roles.Patient, "/"));
+
+    public Task SignOutAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
+
+public class FakePatientService : FakeBase, IPatientService
+{
+    private readonly FakeStore _s;
+    public FakePatientService(FakeStore s) => _s = s;
+
+    public Task<ServiceResult<PatientProfileDto>> GetProfileAsync(int patientId, CancellationToken ct = default)
+    {
+        var p = _s.Patients.FirstOrDefault(x => x.Id == patientId);
+        return p is null ? Fail<PatientProfileDto>(ErrorCodes.NotFound) : Ok(p);
+    }
+
+    public Task<ServiceResult<PatientProfileDto>> GetByUserIdAsync(string userId, CancellationToken ct = default)
+    {
+        var p = _s.Patients.FirstOrDefault(x => x.UserId == userId) ?? (userId == "dev-patient" ? _s.Patients[0] : null);
+        return p is null ? Fail<PatientProfileDto>(ErrorCodes.NotFound) : Ok(p);
+    }
+
+    public Task<ServiceResult> UpdateProfileAsync(int patientId, UpdatePatientProfileRequest r, CancellationToken ct = default)
+    {
+        lock (_s.Lock)
+        {
+            var i = _s.Patients.FindIndex(p => p.Id == patientId);
+            if (i < 0) return Fail(ErrorCodes.NotFound);
+            _s.Patients[i] = _s.Patients[i] with { FullName = r.FullName, Phone = r.Phone, DateOfBirth = r.DateOfBirth, BloodType = r.BloodType, Allergies = r.Allergies, MedicalHistory = r.MedicalHistory };
+            return Ok();
+        }
+    }
+
+    public Task<ServiceResult> SetAccessAsync(int patientId, bool active, CancellationToken ct = default)
+    {
+        lock (_s.Lock)
+        {
+            var i = _s.Patients.FindIndex(p => p.Id == patientId);
+            if (i < 0) return Fail(ErrorCodes.NotFound);
+            _s.Patients[i] = _s.Patients[i] with { IsActive = active };
+            return Ok();
+        }
+    }
+
+    public Task<PagedResult<PatientProfileDto>> SearchAsync(string? query, bool? active, int page = 1, int pageSize = 20, CancellationToken ct = default)
+    {
+        var q = _s.Patients.Where(p => (active is null || p.IsActive == active)
+            && (string.IsNullOrWhiteSpace(query) || p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase)));
+        return Task.FromResult(Page(q, page, pageSize));
+    }
+}
+
+public class FakeNotificationService : INotificationService
+{
+    private readonly FakeStore _s;
+    private readonly ILogger<FakeNotificationService> _log;
+    public FakeNotificationService(FakeStore s, ILogger<FakeNotificationService> log) { _s = s; _log = log; }
+
+    public Task PublishAsync(NotificationRequest r, CancellationToken ct = default)
+    {
+        try
+        {
+            lock (_s.Lock) _s.Notifications.Add((r.UserId, new NotificationDto(_s.NextId++, r.Type, r.Title, r.Body, r.Link, false, DateTime.UtcNow)));
+            _log.LogInformation("Notification for {User}: {Title}", r.UserId, r.Title);
+        }
+        catch (Exception ex) { _log.LogError(ex, "Notification failed"); }   // never throw to the caller
+        return Task.CompletedTask;
+    }
+
+    public Task<PagedResult<NotificationDto>> GetInboxAsync(string userId, NotificationFilter f, CancellationToken ct = default)
+    {
+        var q = _s.Notifications.Where(n => n.UserId == userId).Select(n => n.Item)
+            .Where(n => (f.Type is null || n.Type == f.Type) && (f.UnreadOnly != true || !n.IsRead)).OrderByDescending(n => n.CreatedAtUtc).ToList();
+        return Task.FromResult(new PagedResult<NotificationDto>(q.Skip((f.Page - 1) * f.PageSize).Take(f.PageSize).ToList(), q.Count, f.Page, f.PageSize));
+    }
+
+    public Task MarkReadAsync(string userId, int notificationId, CancellationToken ct = default)
+    {
+        lock (_s.Lock)
+        {
+            var i = _s.Notifications.FindIndex(n => n.UserId == userId && n.Item.Id == notificationId);
+            if (i >= 0) _s.Notifications[i] = (userId, _s.Notifications[i].Item with { IsRead = true });
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task MarkAllReadAsync(string userId, CancellationToken ct = default)
+    {
+        lock (_s.Lock)
+            for (var i = 0; i < _s.Notifications.Count; i++)
+                if (_s.Notifications[i].UserId == userId) _s.Notifications[i] = (userId, _s.Notifications[i].Item with { IsRead = true });
+        return Task.CompletedTask;
+    }
+
+    public Task<int> UnreadCountAsync(string userId, CancellationToken ct = default) =>
+        Task.FromResult(_s.Notifications.Count(n => n.UserId == userId && !n.Item.IsRead));
+
+    public Task<NotificationPreferenceDto> GetPreferencesAsync(string userId, CancellationToken ct = default) =>
+        Task.FromResult(_s.Preferences.TryGetValue(userId, out var p) ? p : new NotificationPreferenceDto(true, true, true, true));
+
+    public Task SetPreferencesAsync(string userId, NotificationPreferenceDto preferences, CancellationToken ct = default)
+    {
+        _s.Preferences[userId] = preferences;
+        return Task.CompletedTask;
+    }
+}
+
+// Logs instead of sending. Used until the SignalR hub, Twilio and SendGrid are ready.
+public class LogRealtimeNotifier : IRealtimeNotifier
+{
+    private readonly ILogger<LogRealtimeNotifier> _log;
+    public LogRealtimeNotifier(ILogger<LogRealtimeNotifier> log) => _log = log;
+    public Task PushAsync(string userId, string title, string body, CancellationToken ct = default) { _log.LogInformation("[realtime] {User}: {Title}", userId, title); return Task.CompletedTask; }
+}
+
+public class LogSmsSender : ISmsSender
+{
+    private readonly ILogger<LogSmsSender> _log;
+    public LogSmsSender(ILogger<LogSmsSender> log) => _log = log;
+    public Task SendAsync(string userId, string message, CancellationToken ct = default) { _log.LogInformation("[sms] {User}: {Message}", userId, message); return Task.CompletedTask; }
+}
+
+public class LogEmailSender : IEmailSender
+{
+    private readonly ILogger<LogEmailSender> _log;
+    public LogEmailSender(ILogger<LogEmailSender> log) => _log = log;
+    public Task SendAsync(string userId, string subject, string body, CancellationToken ct = default) { _log.LogInformation("[email] {User}: {Subject}", userId, subject); return Task.CompletedTask; }
+}

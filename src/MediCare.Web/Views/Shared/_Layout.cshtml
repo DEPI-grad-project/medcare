@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MediCare</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="bar">
+        <a class="logo" href="/">MediCare</a>
+        <partial name="_Nav" />
+        <div class="bar-end">
+            <partial name="_DevRoleSwitcher" />
+            <span class="user">@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Guest")</span>
+        </div>
+    </header>
+    <main class="page">
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

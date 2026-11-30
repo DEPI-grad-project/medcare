@@ -1,0 +1,96 @@
+@model DoctorListViewModel
+@{
+    ViewData["Title"] = "Find a doctor";
+}
+<h1>Find a doctor</h1>
+<p class="muted">Search by name, specialization and city. Only approved doctors are listed.</p>
+
+@if (ViewData["SearchError"] is string error)
+
+{
+    <div class="card empty">@error</div>
+}
+<form method="get" class="filters">
+    <label>Name <input name="Name" value="@Model.Filter.Name" placeholder="Doctor name" /></label>
+    <label>Specialization
+        <select name="SpecializationId">
+            <option value="">Any</option>
+            @foreach (var s in Model.Specializations)
+            {
+                <option value="@s.Id" selected="@(Model.Filter.SpecializationId == s.Id)">@s.Name</option>
+            }
+        </select>
+    </label>
+    <label>City <input name="City" value="@Model.Filter.City" placeholder="City" /></label>
+    <button class="btn" type="submit">Search</button>
+</form>
+
+<p class="muted">@Model.Doctors.Total doctors found</p>
+
+@if (Model.Doctors.Items.Count == 0)
+{
+    <div class="card empty">No doctors match your search. Try another specialization or city.</div>
+}
+else
+{
+    <div class="grid">
+        @foreach (var d in Model.Doctors.Items)
+        {
+            <article class="card">
+                <h3>@d.Name</h3>
+                <p class="muted">@d.Specialty · @d.City</p>
+                <p><span class="pill">Fee @d.Fee.ToString("0") EGP</span>
+                @if (d.NextSlotUtc is DateTime next) { <span class="pill">Next: @next.ToString("ddd HH:mm")</span> }</p>
+                <a class="btn" href="#">View profile</a>
+            </article>
+        }
+    </div>
+}
+
+
+@{
+    var totalPages = (int)Math.Ceiling(
+
+        (double)Model.Doctors.Total / Model.Doctors.PageSize
+
+    );
+}
+
+@if (totalPages > 1)
+
+{
+    <nav class="pagination" aria-label="Doctor pages">
+        @if (Model.Doctors.Page > 1)
+
+        {
+            <a class="btn"
+               asp-action="Index"
+               asp-route-Name="@Model.Filter.Name"
+               asp-route-SpecializationId="@Model.Filter.SpecializationId"
+               asp-route-City="@Model.Filter.City"
+               asp-route-Page="@(Model.Doctors.Page - 1)"
+               asp-route-PageSize="@Model.Doctors.PageSize">
+                Previous
+            </a>
+        }
+
+        <span>
+            Page @Model.Doctors.Page of @totalPages
+        </span>
+
+        @if (Model.Doctors.Page < totalPages)
+
+        {
+            <a class="btn"
+               asp-action="Index"
+               asp-route-Name="@Model.Filter.Name"
+               asp-route-SpecializationId="@Model.Filter.SpecializationId"
+               asp-route-City="@Model.Filter.City"
+               asp-route-Page="@(Model.Doctors.Page + 1)"
+               asp-route-PageSize="@Model.Doctors.PageSize">
+                Next
+            </a>
+        }
+    </nav>
+}
+

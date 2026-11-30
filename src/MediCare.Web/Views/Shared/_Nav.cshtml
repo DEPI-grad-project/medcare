@@ -1,0 +1,31 @@
+@* Owner: Natalie (UI kit). Replace with the final top bar and the oval active tab. *@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Cls(string p) => path == p ? "tab on" : "tab";
+}
+<nav class="tabs" aria-label="Main">
+    <a class="@Cls("/")" href="/">Home</a>
+    @if (User.IsInRole("Patient"))
+    {
+        <a class="tab" href="#">Book</a>
+        <a class="tab" href="#">My care</a>
+        <a class="tab" href="#">Appointments</a>
+        <a class="tab" href="#">Profile</a>
+        <a class="tab" href="#">Notifications</a>
+    }
+    @if (User.IsInRole("Doctor"))
+    {
+        <a class="tab" href="#">Dashboard</a>
+        <a class="tab" href="#">Schedule</a>
+        <a class="tab" href="#">Patients</a>
+        <a class="tab" href="#">Visit record</a>
+    }
+    @if (User.IsInRole("Admin"))
+    {
+        <a class="tab" href="#">Overview</a>
+        <a class="tab" href="#">Doctors</a>
+        <a class="tab" href="#">Patients</a>
+        <a class="tab" href="#">Appointments</a>
+        <a class="tab" href="#">Settings</a>
+    }
+</nav>
