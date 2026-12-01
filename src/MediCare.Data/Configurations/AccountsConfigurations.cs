@@ -31,6 +31,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         b.Property(n => n.Title).HasMaxLength(200).IsRequired();
         b.Property(n => n.Body).HasMaxLength(1000);
         b.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAtUtc });
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -41,5 +42,6 @@ public class NotificationPreferenceConfiguration : IEntityTypeConfiguration<Noti
         b.HasKey(n => n.Id);
         b.Property(n => n.UserId).HasMaxLength(450).IsRequired();
         b.HasIndex(n => n.UserId).IsUnique();
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
