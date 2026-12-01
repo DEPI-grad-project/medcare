@@ -1,5 +1,6 @@
 using MediCare.Data.Enums;
 using MediCare.Data.Seed;
+using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Fakes;
@@ -12,6 +13,7 @@ public class FakeStore
     public List<DoctorProfileDto> Doctors { get; } = new();
     public Dictionary<int, ScheduleDto> Schedules { get; } = new();
     public List<PatientProfileDto> Patients { get; } = new();
+    public List<FakeAccountRecord> Accounts { get; } = new();
     public List<AppointmentDto> Appointments { get; } = new();
     public List<(string UserId, NotificationDto Item)> Notifications { get; } = new();
     public Dictionary<string, NotificationPreferenceDto> Preferences { get; } = new();
@@ -40,6 +42,16 @@ public class FakeStore
 
         foreach (var p in data.Patients)
             Patients.Add(new PatientProfileDto(p.Id, p.UserId, p.FullName, p.Email, p.Phone, p.DateOfBirth, p.BloodType, p.Allergies, null, p.IsActive));
+
+        // Demo-only credentials for the temporary Login page (Malak). User ids match DemoData so Notification FKs hold.
+        Accounts.Add(new FakeAccountRecord("pat-user-1", "Ahmed Mansour", "ahmed@example.com", "+20 100 000 0001",
+            Roles.Patient, FakePasswordHasher.Hash("Patient123!"), PatientId: 1));
+        Accounts.Add(new FakeAccountRecord("doc-user-1", "Dr. Salma Hassan", "salma@example.com", "+20 100 000 0002",
+            Roles.Doctor, FakePasswordHasher.Hash("Doctor123!"), DoctorId: 1, LicenseNumber: "EG-MED-1001"));
+        Accounts.Add(new FakeAccountRecord(DemoData.AdminUserId, "MediCare Admin", "admin@medicare.test", "+20 100 000 0003",
+            Roles.Admin, FakePasswordHasher.Hash("Admin123!")));
+        Accounts.Add(new FakeAccountRecord("doc-user-7", "Dr. Karim Zaki", "karim@example.com", "+20 100 000 0007",
+            Roles.Doctor, FakePasswordHasher.Hash("Karim123!"), DoctorId: 7, LicenseNumber: "EG-MED-2007"));
 
         foreach (var a in data.Appointments)
         {

@@ -41,7 +41,7 @@ else
                 <p class="muted">@d.Specialty · @d.City</p>
                 <p><span class="pill">Fee @d.Fee.ToString("0") EGP</span>
                 @if (d.NextSlotUtc is DateTime next) { <span class="pill">Next: @next.ToString("ddd HH:mm")</span> }</p>
-                <a class="btn" href="#">View profile</a>
+                <a class="btn" asp-controller="DoctorProfiles" asp-action="Profile" asp-route-id="@d.Id">View profile</a>
             </article>
         }
     </div>
