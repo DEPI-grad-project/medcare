@@ -63,7 +63,7 @@ public class FakeDoctorProfileService : FakeBase, IDoctorProfileService
 
     public Task<IReadOnlyList<DoctorProfileDto>> ListForAdminAsync(DoctorStatus? status = null, string? search = null, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<DoctorProfileDto>>(_s.Doctors
-            .Where(d => (status is null || d.Status == status) && (string.IsNullOrWhiteSpace(search) || d.FullName.Contains(search, StringComparison.OrdinalIgnoreCase))).ToList());
+            .Where(d => (status is null || d.Status == status) && (string.IsNullOrWhiteSpace(search) || (d.FullName + " " + d.Specialty + " " + d.City).Contains(search, StringComparison.OrdinalIgnoreCase))).ToList());
 }
 
 public class FakeWorkingHoursService : FakeBase, IWorkingHoursService

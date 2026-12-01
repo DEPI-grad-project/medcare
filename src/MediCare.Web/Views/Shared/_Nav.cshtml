@@ -23,9 +23,9 @@
     @if (User.IsInRole("Admin"))
     {
         <a class="tab" href="#">Overview</a>
-        <a class="tab" href="#">Doctors</a>
-        <a class="tab" href="#">Patients</a>
-        <a class="tab" href="#">Appointments</a>
+        <a class="@Cls("/Admin/Doctors")" href="/Admin/Doctors">Doctors</a>
+        <a class="@Cls("/Admin/Patients")" href="/Admin/Patients">Patients</a>
+        <a class="@Cls("/Admin/Appointments")" href="/Admin/Appointments">Appointments</a>
         <a class="tab" href="#">Settings</a>
     }
 </nav>
