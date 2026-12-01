@@ -45,7 +45,7 @@ public class FakeAdminService : IAdminService
 
     public Task<DashboardSummaryDto> GetSummaryAsync(CancellationToken ct = default) =>
         Task.FromResult(new DashboardSummaryDto(_s.Appointments.Count, _s.Doctors.Count(d => d.Status == DoctorStatus.Approved), _s.Patients.Count,
-            _s.Appointments.Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Rejected).Sum(a => a.Fee),
+            _s.Appointments.Where(a => a.Status == AppointmentStatus.Completed).Sum(a => a.Fee),   // same rule as the monthly report
             _s.Doctors.Count(d => d.Status == DoctorStatus.Pending)));
 }
 
@@ -54,8 +54,16 @@ public class FakeReportService : FakeBase, IReportService
     private readonly FakeStore _s;
     public FakeReportService(FakeStore s) => _s = s;
 
-    public Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<MonthlyPoint>>(Enumerable.Range(1, 12).Select(m => new MonthlyPoint(m, new[] { 620, 700, 810, 760, 900, 980, 1040, 1100, 1210, 1284, 0, 0 }[m - 1], m * 20000m)).ToList());
+    // Count = every appointment that starts in the month. Revenue = fees of Completed visits (the Paid payments in the seed).
+    public Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default)
+    {
+        var inYear = _s.Appointments.Where(a => a.StartUtc.Year == year).ToList();
+        return Task.FromResult<IReadOnlyList<MonthlyPoint>>(Enumerable.Range(1, 12).Select(m =>
+        {
+            var month = inYear.Where(a => a.StartUtc.Month == m).ToList();
+            return new MonthlyPoint(m, month.Count, month.Where(a => a.Status == AppointmentStatus.Completed).Sum(a => a.Fee));
+        }).ToList());
+    }
 
     public Task<IReadOnlyList<NamedCount>> TopSpecializationsAsync(int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<NamedCount>>(_s.Appointments.GroupBy(a => a.Specialty).Select(g => new NamedCount(g.Key, g.Count())).OrderByDescending(x => x.Count).Take(take).ToList());

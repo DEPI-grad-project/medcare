@@ -1,4 +1,5 @@
 using MediCare.Data.Enums;
+using MediCare.Data.Seed;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Fakes;
@@ -20,58 +21,40 @@ public class FakeStore
     public ClinicSettingsDto Settings { get; set; } = new("MediCare Clinic", 30, 24, true, true, true, true);
     public int NextId = 1000;
 
-    public FakeStore()
+    public FakeStore() : this(DateTime.UtcNow) { }
+
+    // Built from DemoData, the same source DbSeeder writes to the database, so Fake and real services show the same rows.
+    public FakeStore(DateTime utcNow)
     {
-        foreach (var (id, name) in new[] { (1, "Cardiology"), (2, "Dermatology"), (3, "Pediatrics"), (4, "Orthopedics") })
-            Specs.Add(new SpecializationDto(id, name, 0));
+        var data = DemoData.Create(utcNow);
 
-        void Doc(int id, string name, int spec, string city, decimal fee, DoctorStatus st = DoctorStatus.Approved) =>
-            Doctors.Add(new DoctorProfileDto(id, "doc-user-" + id, name, spec, Specs[spec - 1].Name, city, "Mansoura University Hospital",
-                "Experienced specialist offering in-clinic visits and follow-up reviews.", fee, 30, st, 8 + id));
-        Doc(1, "Dr. Salma Hassan", 1, "Mansoura", 450);
-        Doc(2, "Dr. Nour El-Din", 3, "Mansoura", 300);
-        Doc(3, "Dr. Hana Mostafa", 2, "Mansoura", 320);
-        Doc(4, "Dr. Youssef Adel", 1, "Cairo", 550);
-        Doc(5, "Dr. Omar Nabil", 2, "Cairo", 350);
-        Doc(6, "Dr. Mariam Fathy", 4, "Alexandria", 500);
-        Doc(7, "Dr. Karim Zaki", 4, "Cairo", 600, DoctorStatus.Pending);   // waiting for admin approval
+        foreach (var sp in data.Specializations) Specs.Add(new SpecializationDto(sp.Id, sp.Name, 0));
 
-        var week = new List<DayHoursDto>();
-        foreach (var d in new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday })
-            week.Add(new DayHoursDto(d, TimeSpan.FromHours(9), TimeSpan.FromHours(17), false));
-        week.Add(new DayHoursDto(DayOfWeek.Friday, TimeSpan.Zero, TimeSpan.Zero, true));
-        week.Add(new DayHoursDto(DayOfWeek.Saturday, TimeSpan.Zero, TimeSpan.Zero, true));
-        foreach (var d in Doctors) Schedules[d.Id] = new ScheduleDto(d.Id, 30, week, new List<VacationDto>());
+        foreach (var d in data.Doctors)
+            Doctors.Add(new DoctorProfileDto(d.Id, d.UserId, d.FullName, d.SpecializationId, Specs.First(x => x.Id == d.SpecializationId).Name,
+                d.City, d.Hospital, d.Bio, d.Fee, d.SlotMinutes, d.Status, d.YearsExperience));
 
-        void Pat(int id, string name, string blood, string? allergy, bool active = true) =>
-            Patients.Add(new PatientProfileDto(id, "pat-user-" + id, name, name.Split(' ')[0].ToLower() + "@example.com",
-                "+20 100 000 00" + id.ToString("00"), new DateOnly(1990 + id, 3, 12), blood, allergy, null, active));
-        Pat(1, "Ahmed Mansour", "A+", "Penicillin");
-        Pat(2, "Lisa Holloway", "A-", "Latex");
-        Pat(3, "Diane Cruz", "A+", "Penicillin");
-        Pat(4, "Jakub Tucker", "B+", null);
-        Pat(5, "Tiffany Fowler", "O+", null);
-        Pat(6, "Andre Merritt", "A-", "Latex", false);
+        var week = DemoData.Week.Select(w => new DayHoursDto(w.Day, w.From, w.To, w.IsOff)).ToList();
+        foreach (var d in Doctors) Schedules[d.Id] = new ScheduleDto(d.Id, d.SlotMinutes, week, new List<VacationDto>());
 
-        var day = DateTime.UtcNow.Date.AddDays(1);
-        void Appt(int id, int doc, int pat, int dayOffset, int hour, AppointmentStatus st, string reason)
+        foreach (var p in data.Patients)
+            Patients.Add(new PatientProfileDto(p.Id, p.UserId, p.FullName, p.Email, p.Phone, p.DateOfBirth, p.BloodType, p.Allergies, null, p.IsActive));
+
+        foreach (var a in data.Appointments)
         {
-            var d = Doctors[doc - 1]; var p = Patients[pat - 1]; var start = day.AddDays(dayOffset).AddHours(hour);
-            Appointments.Add(new AppointmentDto(id, "MC-" + (10000 + id), d.Id, d.FullName, d.Specialty, p.Id, p.FullName,
-                start, start.AddMinutes(30), st, AppointmentType.Consultation, reason, d.Fee));
+            var d = Doctors.First(x => x.Id == a.DoctorId);
+            var p = Patients.First(x => x.Id == a.PatientId);
+            Appointments.Add(new AppointmentDto(a.Id, a.BookingReference, d.Id, d.FullName, d.Specialty, p.Id, p.FullName,
+                a.StartUtc, a.EndUtc, a.Status, a.Type, a.Reason, a.Fee));
         }
-        Appt(1, 1, 1, 0, 10, AppointmentStatus.Confirmed, "Blood pressure review");
-        Appt(2, 2, 1, 5, 13, AppointmentStatus.Pending, "Routine check");
-        Appt(3, 1, 2, 0, 11, AppointmentStatus.Pending, "Chest discomfort");
-        Appt(4, 1, 3, 1, 9, AppointmentStatus.Pending, "ECG review");
-        Appt(5, 1, 4, 2, 11, AppointmentStatus.Confirmed, "Follow-up");
-        Appt(6, 3, 5, -5, 12, AppointmentStatus.Completed, "Skin allergy");
-        Appt(7, 5, 6, -3, 10, AppointmentStatus.Cancelled, "Consultation");
+
+        // New ids made by the Fakes start above every seeded id.
+        NextId = Math.Max(1000, Appointments.Max(a => a.Id) + 1);
 
         foreach (var p in Patients) Preferences["pat-user-" + p.Id] = new NotificationPreferenceDto(true, true, true, true);
         Notifications.Add(("pat-user-1", new NotificationDto(1, NotificationType.AppointmentConfirmed, "Appointment confirmed",
             "Dr. Salma Hassan confirmed your visit.", null, false, DateTime.UtcNow.AddMinutes(-2))));
-        Notifications.Add(("dev-doctor", new NotificationDto(2, NotificationType.AppointmentBooked, "New booking request",
+        Notifications.Add(("doc-user-1", new NotificationDto(2, NotificationType.AppointmentBooked, "New booking request",
             "A patient requested a new appointment.", null, false, DateTime.UtcNow.AddMinutes(-10))));
         RefreshSpecCounts();
     }
