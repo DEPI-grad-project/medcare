@@ -18,6 +18,7 @@ public class FakeStore
     public List<MedicalRecordDto> Records { get; } = new();
     public List<PrescriptionDto> Prescriptions { get; } = new();
     public Dictionary<int, byte[]> Documents { get; } = new();
+    public Dictionary<int, string?> CancelReasons { get; } = new();   // AppointmentDto has no CancelReason field
     public ClinicSettingsDto Settings { get; set; } = new("MediCare Clinic", 30, 24, true, true, true, true);
     public int NextId = 1000;
 
@@ -46,6 +47,7 @@ public class FakeStore
             var p = Patients.First(x => x.Id == a.PatientId);
             Appointments.Add(new AppointmentDto(a.Id, a.BookingReference, d.Id, d.FullName, d.Specialty, p.Id, p.FullName,
                 a.StartUtc, a.EndUtc, a.Status, a.Type, a.Reason, a.Fee));
+            if (a.CancelReason is not null) CancelReasons[a.Id] = a.CancelReason;
         }
 
         // New ids made by the Fakes start above every seeded id.

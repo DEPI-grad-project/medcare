@@ -106,8 +106,12 @@ public class FakeAppointmentService : FakeBase, IAppointmentService
         SetStatus(appointmentId, AppointmentStatus.Rejected, a => a.DoctorId == doctorId && a.Status == AppointmentStatus.Pending);
     public Task<ServiceResult> CompleteAsync(int appointmentId, CancellationToken ct = default) =>
         SetStatus(appointmentId, AppointmentStatus.Completed, a => a.Status == AppointmentStatus.Confirmed);
-    public Task<ServiceResult> AdminCancelAsync(int appointmentId, string? reason, CancellationToken ct = default) =>
-        SetStatus(appointmentId, AppointmentStatus.Cancelled, a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed);
+    public async Task<ServiceResult> AdminCancelAsync(int appointmentId, string? reason, CancellationToken ct = default)
+    {
+        var r = await SetStatus(appointmentId, AppointmentStatus.Cancelled, a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed);
+        if (r.Success) lock (_s.Lock) _s.CancelReasons[appointmentId] = reason;   // the real service saves it in Appointments.CancelReason
+        return r;
+    }
 
     public async Task<ServiceResult<AppointmentDto>> RescheduleAsync(RescheduleRequest r, CancellationToken ct = default)
     {

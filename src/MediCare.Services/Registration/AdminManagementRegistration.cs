@@ -8,5 +8,7 @@ namespace MediCare.Services.Registration;
 public static class AdminManagementRegistration
 {
     public static IServiceCollection AddAdminManagement(this IServiceCollection s) =>
-        s.AddScoped<IAdminDoctorService, AdminDoctorService>();
+        s.AddScoped<IAdminDoctorService, AdminDoctorService>()
+         .AddScoped<IAdminPatientService, AdminPatientService>()
+         .AddScoped<IAdminAppointmentService, AdminAppointmentService>();
 }

@@ -79,8 +79,14 @@ public class FakePatientService : FakeBase, IPatientService
 
     public Task<PagedResult<PatientProfileDto>> SearchAsync(string? query, bool? active, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
+        // Name, patient id (12 or MC-000012) or phone digits, like the admin Patients screen in the prototype.
+        var digits = new string((query ?? "").Where(char.IsDigit).ToArray());
         var q = _s.Patients.Where(p => (active is null || p.IsActive == active)
-            && (string.IsNullOrWhiteSpace(query) || p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase)));
+            && (string.IsNullOrWhiteSpace(query)
+                || p.FullName.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (digits.Length > 0 && int.TryParse(digits, out var id) && id == p.Id)
+                || (digits.Length >= 3 && new string((p.Phone ?? "").Where(char.IsDigit).ToArray()).Contains(digits))))
+            .OrderBy(p => p.Id);
         return Task.FromResult(Page(q, page, pageSize));
     }
 }
