@@ -8,11 +8,11 @@ public static class DevRole
 {
     public const string CookieName = "dev_role";
 
-    // Matches the Fake seed data: patient 1 (Ahmed Mansour), doctor 1 (Dr. Salma Hassan).
+    // Same user ids as DemoData, so the seeded database has these users (Notification FK). Admin is seeded as dev-admin.
     public static readonly Dictionary<string, (string UserId, string Name, int? PatientId, int? DoctorId)> Users = new()
     {
-        [Roles.Patient] = ("dev-patient", "Ahmed Mansour", 1, null),
-        [Roles.Doctor] = ("dev-doctor", "Dr. Salma Hassan", null, 1),
+        [Roles.Patient] = ("pat-user-1", "Ahmed Mansour", 1, null),
+        [Roles.Doctor] = ("doc-user-1", "Dr. Salma Hassan", null, 1),
         [Roles.Admin] = ("dev-admin", "Admin", null, null)
     };
 }
