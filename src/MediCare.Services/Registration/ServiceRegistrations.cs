@@ -68,9 +68,9 @@ public static class ServiceRegistrations
         if (FeatureFlags.UseFake(c, "ClinicSettings")) s.AddScoped<IClinicSettingsService, FakeClinicSettingsService>();
         else s.AddScoped<IClinicSettingsService, MediCare.Services.Admin.ClinicSettingsService>();
         if (FeatureFlags.UseFake(c, "Admin")) s.AddScoped<IAdminService, FakeAdminService>();
-        else throw FeatureFlags.NotReady("Admin");
+        else s.AddScoped<IAdminService, MediCare.Services.Admin.AdminService>();
         if (FeatureFlags.UseFake(c, "Report")) s.AddScoped<IReportService, FakeReportService>();
-        else throw FeatureFlags.NotReady("Report");
+        else s.AddScoped<IReportService, MediCare.Services.Admin.ReportService>();
         return s;
     }
 }

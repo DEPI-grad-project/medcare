@@ -1,6 +1,7 @@
 using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Admin;
 using MediCare.Services.Contracts.Common;
+using MediCare.Services.Admin;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Fakes;
@@ -60,22 +61,27 @@ public class FakeReportService : FakeBase, IReportService
     private readonly FakeStore _s;
     public FakeReportService(FakeStore s) => _s = s;
 
-    // Count = every appointment that starts in the month. Revenue = fees of Completed visits (the Paid payments in the seed).
-    public Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default)
-    {
-        var inYear = _s.Appointments.Where(a => a.StartUtc.Year == year).ToList();
-        return Task.FromResult<IReadOnlyList<MonthlyPoint>>(Enumerable.Range(1, 12).Select(m =>
-        {
-            var month = inYear.Where(a => a.StartUtc.Month == m).ToList();
-            return new MonthlyPoint(m, month.Count, month.Where(a => a.Status == AppointmentStatus.Completed).Sum(a => a.Fee));
-        }).ToList());
-    }
+    // Payments follow the seed rule (DemoData.PaymentFor): Paid for Completed, Pending for Pending/Confirmed.
+    private IEnumerable<ReportMath.PaymentRow> Payments() => _s.Appointments
+        .Where(a => a.Status is AppointmentStatus.Completed or AppointmentStatus.Pending or AppointmentStatus.Confirmed)
+        .Select(a => new ReportMath.PaymentRow(a.StartUtc, a.Status == AppointmentStatus.Completed ? PaymentStatus.Paid : PaymentStatus.Pending, a.Fee, a.Specialty));
+
+    public Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default) =>
+        Task.FromResult(ReportMath.Monthly(year, _s.Appointments.Select(a => new ReportMath.VisitRow(a.StartUtc)), Payments()));
 
     public Task<IReadOnlyList<NamedCount>> TopSpecializationsAsync(int take, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<NamedCount>>(_s.Appointments.GroupBy(a => a.Specialty).Select(g => new NamedCount(g.Key, g.Count())).OrderByDescending(x => x.Count).Take(take).ToList());
+        Task.FromResult(ReportMath.Top(_s.Appointments.Select(a => a.Specialty), take));
 
     public Task<IReadOnlyList<NamedCount>> TopDoctorsAsync(int take, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<NamedCount>>(_s.Appointments.GroupBy(a => a.DoctorName).Select(g => new NamedCount(g.Key, g.Count())).OrderByDescending(x => x.Count).Take(take).ToList());
+        Task.FromResult(ReportMath.Top(_s.Appointments.Select(a => a.DoctorName), take));
+
+    public Task<DemographicsDto> DemographicsAsync(CancellationToken ct = default) =>
+        Task.FromResult(ReportMath.Demographics(
+            _s.Patients.Select(p => new ReportMath.PersonRow(_s.PatientGenders.GetValueOrDefault(p.Id), p.DateOfBirth)),
+            DateOnly.FromDateTime(DateTime.UtcNow)));
+
+    public Task<RevenueReportDto> RevenueAsync(int year, CancellationToken ct = default) =>
+        Task.FromResult(ReportMath.Revenue(year, Payments()));
 
     public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) => Fail<byte[]>(ErrorCodes.InvalidState, "Export is not implemented yet.");
 }

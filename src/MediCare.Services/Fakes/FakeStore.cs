@@ -20,7 +20,8 @@ public class FakeStore
     public List<MedicalRecordDto> Records { get; } = new();
     public List<PrescriptionDto> Prescriptions { get; } = new();
     public Dictionary<int, byte[]> Documents { get; } = new();
-    public Dictionary<int, string?> CancelReasons { get; } = new();   // AppointmentDto has no CancelReason field
+    public Dictionary<int, string?> CancelReasons { get; } = new();
+    public Dictionary<int, string?> PatientGenders { get; } = new();   // PatientProfileDto has no Gender field; used by the demographics report   // AppointmentDto has no CancelReason field
     public ClinicSettingsDto Settings { get; set; } = new("MediCare Clinic", 30, 24, true, true, true, true);
     public int NextId = 1000;
 
@@ -40,6 +41,7 @@ public class FakeStore
         var week = DemoData.Week.Select(w => new DayHoursDto(w.Day, w.From, w.To, w.IsOff)).ToList();
         foreach (var d in Doctors) Schedules[d.Id] = new ScheduleDto(d.Id, d.SlotMinutes, week, new List<VacationDto>());
 
+        foreach (var p in data.Patients) PatientGenders[p.Id] = p.Gender;
         foreach (var p in data.Patients)
             Patients.Add(new PatientProfileDto(p.Id, p.UserId, p.FullName, p.Email, p.Phone, p.DateOfBirth, p.BloodType, p.Allergies, null, p.IsActive));
 

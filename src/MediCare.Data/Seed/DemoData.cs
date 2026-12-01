@@ -25,7 +25,9 @@ public record DemoPatient(int Id, string FullName, string BloodType, string? All
     public string UserId => "pat-user-" + Id;
     public string Email => FullName.Split(' ')[0].ToLowerInvariant() + "@example.com";
     public string Phone => "+20 100 000 00" + Id.ToString("00");
-    public DateOnly DateOfBirth => new(1990 + Id, 3, 12);
+    // Spread over 20 to 73 years old so the admin demographics chart has every age band.
+    public DateOnly DateOfBirth => new(1950 + Id * 7 % 60, 3, 12);
+    public string Gender => Id is 2 or 3 or 5 or 7 or 8 or 10 or 12 or 13 ? "Female" : "Male";
 }
 
 public record DemoAppointment(int Id, int DoctorId, int PatientId, DateTime StartUtc, int SlotMinutes, AppointmentStatus Status,

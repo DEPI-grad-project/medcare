@@ -25,5 +25,7 @@ public interface IReportService
     Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default);
     Task<IReadOnlyList<NamedCount>> TopSpecializationsAsync(int take, CancellationToken ct = default);
     Task<IReadOnlyList<NamedCount>> TopDoctorsAsync(int take, CancellationToken ct = default);
+    Task<DemographicsDto> DemographicsAsync(CancellationToken ct = default);           // gender and age bands of all patients
+    Task<RevenueReportDto> RevenueAsync(int year, CancellationToken ct = default);      // paid vs pending, paid by specialization
     Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default);   // "pdf" or "xlsx"
 }

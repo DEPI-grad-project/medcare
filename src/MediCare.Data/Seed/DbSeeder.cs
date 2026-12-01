@@ -96,7 +96,7 @@ public static class DbSeeder
         // 3. Patient profiles.
         await InsertWithIdsAsync(db, "PatientProfiles", data.Patients.Select(p => new PatientProfile
         {
-            Id = p.Id, UserId = p.UserId, DateOfBirth = p.DateOfBirth, BloodType = p.BloodType, Allergies = p.Allergies,
+            Id = p.Id, UserId = p.UserId, DateOfBirth = p.DateOfBirth, Gender = p.Gender, BloodType = p.BloodType, Allergies = p.Allergies,
             IsActive = p.IsActive, CreatedAtUtc = utcNow
         }), ct);
 
