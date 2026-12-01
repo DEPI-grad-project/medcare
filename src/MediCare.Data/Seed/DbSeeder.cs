@@ -135,6 +135,14 @@ public static class DbSeeder
         CreatedAtUtc = utcNow
     };
 
+    private static readonly Dictionary<string, (string On, string Off)> IdentityInsertSql = new()
+    {
+        ["Specializations"] = ("SET IDENTITY_INSERT [Specializations] ON", "SET IDENTITY_INSERT [Specializations] OFF"),
+        ["DoctorProfiles"] = ("SET IDENTITY_INSERT [DoctorProfiles] ON", "SET IDENTITY_INSERT [DoctorProfiles] OFF"),
+        ["PatientProfiles"] = ("SET IDENTITY_INSERT [PatientProfiles] ON", "SET IDENTITY_INSERT [PatientProfiles] OFF"),
+        ["Appointments"] = ("SET IDENTITY_INSERT [Appointments] ON", "SET IDENTITY_INSERT [Appointments] OFF"),
+    };
+
     // Inserts rows with the ids DemoData gave them. On SQL Server this needs IDENTITY_INSERT, which only applies to the
     // connection that set it, so the connection is held open for the whole batch. Other providers (tests) accept explicit ids.
     private static async Task InsertWithIdsAsync<T>(ApplicationDbContext db, string table, IEnumerable<T> rows, CancellationToken ct) where T : class
@@ -146,12 +154,16 @@ public static class DbSeeder
             return;
         }
 
+        // Table names cannot be SQL parameters, so only these fixed statements are ever run (no user input).
+        if (!IdentityInsertSql.TryGetValue(table, out var sql)) throw new ArgumentOutOfRangeException(nameof(table), table, "Not a seeded identity table.");
+        var (on, off) = sql;
+
         await db.Database.OpenConnectionAsync(ct);
         try
         {
-            await db.Database.ExecuteSqlRawAsync($"SET IDENTITY_INSERT [{table}] ON", ct);
+            await db.Database.ExecuteSqlRawAsync(on, ct);
             await db.SaveChangesAsync(ct);
-            await db.Database.ExecuteSqlRawAsync($"SET IDENTITY_INSERT [{table}] OFF", ct);
+            await db.Database.ExecuteSqlRawAsync(off, ct);
         }
         finally
         {
