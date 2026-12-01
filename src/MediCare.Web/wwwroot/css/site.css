@@ -70,3 +70,10 @@ input,select{background:var(--field);border:1px solid var(--line);border-radius:
 .btn.sm{padding:9px 16px;font-size:12px}
 .alert{border-radius:22px;padding:12px 18px;margin-bottom:16px;font-weight:600}
 .alert.ok{background:var(--mist);color:var(--blue)}.alert.err{background:var(--err);color:var(--err-t)}
+.no{font-size:12px;font-weight:700;color:var(--err-t);cursor:pointer}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:13px}
+.pager .pages{display:flex;gap:6px;flex-wrap:wrap}
+.pager a,.pager .on{padding:7px 13px;border-radius:999px;background:var(--field);color:var(--muted);font-weight:600;text-decoration:none}
+.pager .on{background:var(--ink);color:var(--on-ink)}
+details.cancel summary{list-style:none}details.cancel summary::-webkit-details-marker{display:none}
+details.cancel form{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}details.cancel input{min-width:220px}
