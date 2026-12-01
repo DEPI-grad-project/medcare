@@ -19,9 +19,11 @@
     else if (User.IsInRole("Admin"))
     {
         <a class="@(Cls("/Dashboard/Admin"))" asp-controller="Dashboard" asp-action="Admin">Admin dashboard</a>
+        <a class="@(Cls("/Admin/Overview"))" href="/Admin/Overview">Overview</a>
         <a class="@(Cls("/Admin/Doctors"))" href="/Admin/Doctors">Doctors</a>
         <a class="@(Cls("/Admin/Patients"))" href="/Admin/Patients">Patients</a>
         <a class="@(Cls("/Admin/Appointments"))" href="/Admin/Appointments">Appointments</a>
+        <a class="@(Cls("/Admin/Settings"))" href="/Admin/Settings">Settings</a>
     }
     else
     {

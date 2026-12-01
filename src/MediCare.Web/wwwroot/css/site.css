@@ -178,3 +178,11 @@ label.it{cursor:pointer}
 .sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 .sw:checked{background:var(--blue)}.sw:checked:after{left:21px}
 .num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+:root{--c1:#1F4E8C;--c2:#6B4630;--c3:#C99A5B;--c4:#D7BFA0;--bar:#BFD6F0}
+@media (prefers-color-scheme: dark){:root{--c1:#6f8bff;--c2:#a6ddfa;--c3:#fde4a4;--c4:#aab5f8;--bar:#a6ddfa}}
+.dgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}
+@media (max-width:1000px){.dgrid3{grid-template-columns:1fr}}
+.chart{position:relative;height:240px;margin-top:12px}.chart.tall{height:300px}.chart.half{height:150px}
+.year-form{display:flex;align-items:center;gap:8px}.year-form select{padding:8px 12px}
+.row-head{display:flex;align-items:center;gap:10px}.row-head h3{margin:0}
+.see-all{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
