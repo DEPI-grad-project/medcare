@@ -1,0 +1,58 @@
+@model DoctorProfilePageViewModel
+@{
+    ViewData["Title"] = Model.Doctor.Name;
+}
+<div class="page-heading">
+    <div><span class="eyebrow">DOCTOR PROFILE</span><h1>@Model.Doctor.Name</h1><p class="muted">@Model.Doctor.Specialty · @Model.Doctor.City</p></div>
+    <a class="btn btn-quiet" asp-controller="Home" asp-action="Index">Back to search</a>
+</div>
+<div class="profile-layout">
+    <section class="card profile-main">
+        <div class="profile-avatar">@Model.Doctor.Name.Trim().FirstOrDefault()</div>
+        <h2>@Model.Doctor.Name</h2>
+        <p class="muted">@Model.Doctor.Specialty specialist</p>
+        <p>@(string.IsNullOrWhiteSpace(Model.Doctor.Bio) ? "Doctor profile information will be updated as the team completes the profile feature." : Model.Doctor.Bio)</p>
+        <div class="profile-facts">
+            <div><span>Consultation fee</span><strong>@Model.Doctor.Fee.ToString("0.##") EGP</strong></div>
+            <div><span>Appointment duration</span><strong>@Model.Doctor.SlotMinutes minutes</strong></div>
+            <div><span>City</span><strong>@Model.Doctor.City</strong></div>
+            <div><span>Hospital / Clinic</span><strong>@(Model.Doctor.Hospital ?? "Not provided")</strong></div>
+            <div><span>Experience</span><strong>@(Model.Doctor.YearsExperience?.ToString() ?? "Not provided") years</strong></div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Email) || !string.IsNullOrWhiteSpace(Model.Phone) || !string.IsNullOrWhiteSpace(Model.LicenseNumber))
+        {
+            <div class="subsection">
+                <h3>Registration information</h3>
+                <div class="profile-facts">
+                    @if (!string.IsNullOrWhiteSpace(Model.Email)) { <div><span>Email</span><strong>@Model.Email</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.Phone)) { <div><span>Phone</span><strong>@Model.Phone</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.LicenseNumber)) { <div><span>Medical license</span><strong>@Model.LicenseNumber</strong></div> }
+                </div>
+            </div>
+        }
+    </section>
+    <aside class="card profile-side">
+        <span class="eyebrow">WORKING HOURS</span>
+        <h2>Availability</h2>
+        @if (Model.Doctor.Weekly.Count == 0)
+        {
+            <p class="muted">Working hours have not been added yet.</p>
+        }
+        else
+        {
+            @foreach (var day in Model.Doctor.Weekly)
+            {
+                <div class="hours-row"><span>@day.Day</span><strong>@(day.IsOff ? "Closed" : day.From.ToString(@"hh\:mm") + " – " + day.To.ToString(@"hh\:mm"))</strong></div>
+            }
+        }
+        <div class="notice">This is a temporary public profile using the project's Fake data.</div>
+        @if (User.IsInRole("Patient"))
+        {
+            <a class="btn btn-wide" asp-controller="Dashboard" asp-action="Patient">Go to Patient Dashboard</a>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn-wide" asp-controller="Account" asp-action="Login">Sign in to MediCare</a>
+        }
+    </aside>
+</div>

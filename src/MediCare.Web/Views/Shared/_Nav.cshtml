@@ -1,31 +1,28 @@
-@* Owner: Natalie (UI kit). Replace with the final top bar and the oval active tab. *@
 @{
     var path = Context.Request.Path.Value ?? "/";
-    string Cls(string p) => path == p ? "tab on" : "tab";
+    string Cls(string p) => path.Equals(p, StringComparison.OrdinalIgnoreCase) ? "tab on" : "tab";
 }
 <nav class="tabs" aria-label="Main">
-    <a class="@Cls("/")" href="/">Home</a>
+    <a class="@(Cls("/"))" href="/">Home</a>
     @if (User.IsInRole("Patient"))
     {
+        <a class="@(Cls("/Dashboard/Patient"))" asp-controller="Dashboard" asp-action="Patient">Patient dashboard</a>
         <a class="tab" href="#">Book</a>
         <a class="tab" href="#">My care</a>
-        <a class="tab" href="#">Appointments</a>
-        <a class="tab" href="#">Profile</a>
-        <a class="tab" href="#">Notifications</a>
     }
-    @if (User.IsInRole("Doctor"))
+    else if (User.IsInRole("Doctor"))
     {
-        <a class="tab" href="#">Dashboard</a>
+        <a class="@(Cls("/Dashboard/Doctor"))" asp-controller="Dashboard" asp-action="Doctor">Doctor dashboard</a>
         <a class="tab" href="#">Schedule</a>
         <a class="tab" href="#">Patients</a>
-        <a class="tab" href="#">Visit record</a>
     }
-    @if (User.IsInRole("Admin"))
+    else if (User.IsInRole("Admin"))
     {
-        <a class="tab" href="#">Overview</a>
-        <a class="tab" href="#">Doctors</a>
-        <a class="tab" href="#">Patients</a>
-        <a class="tab" href="#">Appointments</a>
-        <a class="tab" href="#">Settings</a>
+        <a class="@(Cls("/Dashboard/Admin"))" asp-controller="Dashboard" asp-action="Admin">Admin dashboard</a>
+    }
+    else
+    {
+        <a class="@(Cls("/Account/Login"))" asp-controller="Account" asp-action="Login">Sign in</a>
+        <a class="@(Cls("/Account/SignUp"))" asp-controller="Account" asp-action="SignUp">Sign up</a>
     }
 </nav>

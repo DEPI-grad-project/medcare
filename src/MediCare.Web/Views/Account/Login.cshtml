@@ -1,0 +1,44 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<section class="auth-shell">
+    <div class="auth-intro">
+        <span class="eyebrow">WELCOME BACK</span>
+        <h1>Sign in to MediCare</h1>
+        <p class="muted">Use a demo account to explore the Patient, Doctor, and Admin experiences while the real Identity integration is being prepared.</p>
+    </div>
+
+    <div class="card auth-card">
+        <h2>Sign in</h2>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <form asp-action="Login" method="post" class="stack-form">
+            <input asp-for="ReturnUrl" type="hidden" />
+            <label asp-for="Email"></label>
+            <input asp-for="Email" autocomplete="username" placeholder="name@example.com" />
+            <span asp-validation-for="Email" class="field-error"></span>
+
+            <label asp-for="Password"></label>
+            <input asp-for="Password" autocomplete="current-password" placeholder="Enter your password" />
+            <span asp-validation-for="Password" class="field-error"></span>
+
+            <label class="check-line"><input asp-for="RememberMe" /> Remember me on this device</label>
+            <button class="btn btn-wide" type="submit">Sign in</button>
+        </form>
+        <p class="auth-foot">New to MediCare? <a asp-action="SignUp">Create an account</a></p>
+    </div>
+
+    <div class="card demo-credentials">
+        <div class="section-heading">
+            <div><span class="eyebrow">DEMO ACCESS</span><h2>Test accounts</h2></div>
+            <span class="pill">Development only</span>
+        </div>
+        <div class="credential-grid">
+            <div><strong>Patient</strong><code>ahmed@example.com</code><code>Patient123!</code></div>
+            <div><strong>Doctor</strong><code>salma@example.com</code><code>Doctor123!</code></div>
+            <div><strong>Admin</strong><code>admin@medicare.test</code><code>Admin123!</code></div>
+            <div><strong>Pending doctor</strong><code>karim@example.com</code><code>Karim123!</code></div>
+        </div>
+        <p class="muted small-note">These credentials and accounts exist only in the temporary in-memory Fake store. The pending doctor account must be approved by the Admin before the doctor can sign in.</p>
+    </div>
+</section>

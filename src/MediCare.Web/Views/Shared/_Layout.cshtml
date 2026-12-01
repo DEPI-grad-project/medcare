@@ -13,6 +13,12 @@
         <div class="bar-end">
             <partial name="_DevRoleSwitcher" />
             <span class="user">@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Guest")</span>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+                            <button type="submit" class="btn btn-quiet btn-small">Log out</button>
+                </form>
+            }
         </div>
     </header>
     <main class="page">

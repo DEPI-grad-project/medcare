@@ -1,30 +1,55 @@
 using System.Security.Claims;
 using MediCare.Services.Contracts.Common;
+using MediCare.Services.Fakes;
 
 namespace MediCare.Web.Infrastructure;
 
-// Development-only role switcher so nobody waits for the real login. Removed/disabled when Identity is merged.
+// Development-only identities. This is deliberately separate from production Identity.
 public static class DevRole
 {
     public const string CookieName = "dev_role";
+    public const string UserCookieName = "dev_user";
 
-    // Matches the Fake seed data: patient 1 (Ahmed Mansour), doctor 1 (Dr. Salma Hassan).
+    // Matches the FakeStore seed data: Ahmed (patient 1), Salma (doctor 1), and the demo admin.
     public static readonly Dictionary<string, (string UserId, string Name, int? PatientId, int? DoctorId)> Users = new()
     {
         [Roles.Patient] = ("dev-patient", "Ahmed Mansour", 1, null),
         [Roles.Doctor] = ("dev-doctor", "Dr. Salma Hassan", null, 1),
-        [Roles.Admin] = ("dev-admin", "Admin", null, null)
+        [Roles.Admin] = ("dev-admin", "MediCare Admin", null, null)
     };
 }
 
 public class DevRoleMiddleware
 {
     private readonly RequestDelegate _next;
-    public DevRoleMiddleware(RequestDelegate next) => _next = next;
+    private readonly FakeStore _store;
+
+    public DevRoleMiddleware(RequestDelegate next, FakeStore store)
+    {
+        _next = next;
+        _store = store;
+    }
 
     public Task InvokeAsync(HttpContext ctx)
     {
-        if (ctx.Request.Cookies.TryGetValue(DevRole.CookieName, out var role) && role is not null && DevRole.Users.TryGetValue(role, out var u))
+        if (ctx.Request.Cookies.TryGetValue(DevRole.UserCookieName, out var userId) && !string.IsNullOrWhiteSpace(userId))
+        {
+            var account = _store.Accounts.FirstOrDefault(a => a.UserId == userId);
+            if (account is not null)
+            {
+                var claims = new List<Claim>
+                {
+                    new(ClaimTypes.NameIdentifier, account.UserId),
+                    new(ClaimTypes.Name, account.FullName),
+                    new(ClaimTypes.Email, account.Email),
+                    new(ClaimTypes.Role, account.Role)
+                };
+                if (account.PatientId is int patientId) claims.Add(new Claim("patient_id", patientId.ToString()));
+                if (account.DoctorId is int doctorId) claims.Add(new Claim("doctor_id", doctorId.ToString()));
+                ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "DevFakeAccount"));
+            }
+        }
+        else if (ctx.Request.Cookies.TryGetValue(DevRole.CookieName, out var role) && role is not null && DevRole.Users.TryGetValue(role, out var u))
         {
             var claims = new List<Claim>
             {
@@ -36,6 +61,7 @@ public class DevRoleMiddleware
             if (u.DoctorId is int did) claims.Add(new Claim("doctor_id", did.ToString()));
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "DevRole"));
         }
+
         return _next(ctx);
     }
 }

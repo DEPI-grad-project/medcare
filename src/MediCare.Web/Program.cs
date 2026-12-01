@@ -25,7 +25,7 @@ builder.Services.AddControllersWithViews();
 // Placeholder authentication until Malak's Identity is merged (feature/identity replaces this block).
 builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o =>
 {
-    o.LoginPath = "/Dev/Role";
+    o.LoginPath = "/Account/Login";
     o.AccessDeniedPath = "/Home/AccessDenied";
 });
 builder.Services.AddAuthorization();
