@@ -78,5 +78,5 @@ public class ReportService : IReportService
     }
 
     public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) =>
-        Task.FromResult(ServiceResult<byte[]>.Fail(ErrorCodes.InvalidState, "Export is not implemented yet."));
+        ReportExporter.ExportAsync(this, format, year, ct);
 }

@@ -1,6 +1,8 @@
 using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Admin;
+using MediCare.Services.Admin;
 using MediCare.Services.Contracts.Common;
+using MediCare.Web.Infrastructure;
 using MediCare.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,9 +17,11 @@ public class AdminOverviewController : Controller
     private readonly IAdminService _admin;
     private readonly IReportService _reports;
     private readonly IAdminDoctorService _doctors;
+    private readonly ILogger<AdminOverviewController> _log;
 
-    public AdminOverviewController(IAdminService admin, IReportService reports, IAdminDoctorService doctors)
+    public AdminOverviewController(IAdminService admin, IReportService reports, IAdminDoctorService doctors, ILogger<AdminOverviewController> log)
     {
+        _log = log;
         _admin = admin;
         _reports = reports;
         _doctors = doctors;
@@ -32,5 +36,22 @@ public class AdminOverviewController : Controller
         var thisMonth = (await _reports.MonthlyAppointmentsAsync(now.Year, ct))[now.Month - 1].Count;
         var pending = await _doctors.ListAsync(DoctorStatus.Pending, null, ct);
         return View(new AdminOverviewViewModel(y, years, y == now.Year, thisMonth, await _admin.GetSummaryAsync(ct), pending));
+    }
+
+    // PDF or Excel of the same reports the page shows. /Admin/Reports/export?format=pdf|xlsx&year=2026
+    [HttpGet("/Admin/Reports/export")]
+    public async Task<IActionResult> Export(string? format, int? year, CancellationToken ct)
+    {
+        var y = year ?? DateTime.UtcNow.Year;
+        var result = await _reports.ExportAsync(format ?? "", y, ct);
+        if (!result.Success || result.Data is null)
+        {
+            TempData.Error(result);
+            return RedirectToAction(nameof(Index), new { year });
+        }
+        var pdf = ReportExporter.Normalize(format) == "pdf";
+        _log.LogInformation("Admin {AdminUserId} {AdminAction} report {Year} as {Format}", User.GetUserId(), "Export", y, pdf ? "pdf" : "xlsx");
+        return File(result.Data, pdf ? ReportExporter.PdfContentType : ReportExporter.XlsxContentType,
+            $"medicare-report-{y}.{(pdf ? "pdf" : "xlsx")}");
     }
 }

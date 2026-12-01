@@ -30,7 +30,7 @@
         </div>
         <div class="tw">
             <table class="tbl">
-                <tr><th>Doctor</th><th>Specialization</th><th>City</th><th>Fee</th><th>Status</th></tr>
+                <tr><th>Doctor</th><th>Specialization</th><th>City</th><th class="num">Fee</th><th>Status</th></tr>
                 @if (Model.Doctors.Count == 0)
                 {
                     <tr><td colspan="5" class="muted">No doctors match. Clear the search or pick another status.</td></tr>
@@ -42,7 +42,7 @@
                         <td><a class="who" asp-action="Index" asp-route-status="@Model.Status" asp-route-q="@Model.Search" asp-route-selected="@d.Id"><span class="pa a@(d.Id % 3)">@Initials(d.FullName)</span><b>@d.FullName</b></a></td>
                         <td>@d.Specialty</td>
                         <td>@d.City</td>
-                        <td>@d.Fee.ToString("0.##") EGP</td>
+                        <td class="num">@d.Fee.ToString("0.##") EGP</td>
                         <td><partial name="_StatusTag" model="@d.Status.ToString()" /></td>
                     </tr>
                 }

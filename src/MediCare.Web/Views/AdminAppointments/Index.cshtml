@@ -35,7 +35,7 @@
     </form>
     <div class="tw" style="margin-top:0">
         <table class="tbl">
-            <tr><th>Date &amp; time (UTC)</th><th>Ref</th><th>Patient</th><th>Doctor</th><th>Specialization</th><th>Fee</th><th>Status</th><th></th></tr>
+            <tr><th>Date &amp; time (UTC)</th><th>Ref</th><th>Patient</th><th>Doctor</th><th>Specialization</th><th class="num">Fee</th><th>Status</th><th></th></tr>
             @if (Model.Result.Items.Count == 0)
             {
                 <tr><td colspan="8" class="muted">No appointments match these filters.</td></tr>
@@ -48,7 +48,7 @@
                     <td>@a.PatientName</td>
                     <td>@a.DoctorName</td>
                     <td>@a.Specialty</td>
-                    <td>@a.Fee.ToString("0.##") EGP</td>
+                    <td class="num">@a.Fee.ToString("0.##") EGP</td>
                     <td><partial name="_StatusTag" model="@a.Status.ToString()" /></td>
                     <td class="ra">
                         @if (a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)

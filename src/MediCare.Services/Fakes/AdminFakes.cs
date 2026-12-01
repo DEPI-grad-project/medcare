@@ -83,5 +83,6 @@ public class FakeReportService : FakeBase, IReportService
     public Task<RevenueReportDto> RevenueAsync(int year, CancellationToken ct = default) =>
         Task.FromResult(ReportMath.Revenue(year, Payments()));
 
-    public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) => Fail<byte[]>(ErrorCodes.InvalidState, "Export is not implemented yet.");
+    public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) =>
+        ReportExporter.ExportAsync(this, format, year, ct);
 }
