@@ -16,7 +16,8 @@ public class FakeSpecializationService : FakeBase, ISpecializationService
 
     public Task<ServiceResult<int>> AddAsync(string name, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(name) || _s.Specs.Any(x => x.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))) return Fail<int>(ErrorCodes.Invalid);
+        if (MediCare.Services.Admin.AdminRules.ValidateSpecializationName(name) is { } bad) return Fail<int>(bad.ErrorCode!, bad.Message);
+        if (_s.Specs.Any(x => x.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))) return Fail<int>(ErrorCodes.Invalid, $"{name.Trim()} already exists.");
         lock (_s.Lock) { var id = _s.Specs.Count == 0 ? 1 : _s.Specs.Max(x => x.Id) + 1; _s.Specs.Add(new SpecializationDto(id, name.Trim(), 0)); return Ok(id); }
     }
 
@@ -35,7 +36,12 @@ public class FakeClinicSettingsService : FakeBase, IClinicSettingsService
     private readonly FakeStore _s;
     public FakeClinicSettingsService(FakeStore s) => _s = s;
     public Task<ClinicSettingsDto> GetAsync(CancellationToken ct = default) => Task.FromResult(_s.Settings);
-    public Task<ServiceResult> SaveAsync(ClinicSettingsDto settings, CancellationToken ct = default) { _s.Settings = settings; return Ok(); }
+    public Task<ServiceResult> SaveAsync(ClinicSettingsDto settings, CancellationToken ct = default)
+    {
+        if (MediCare.Services.Admin.AdminRules.ValidateSettings(settings) is { } bad) return Task.FromResult(bad);
+        _s.Settings = settings with { ClinicName = settings.ClinicName.Trim() };
+        return Ok();
+    }
 }
 
 public class FakeAdminService : IAdminService

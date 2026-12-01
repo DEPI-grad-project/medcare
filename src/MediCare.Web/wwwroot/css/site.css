@@ -170,3 +170,11 @@ td small{font-size:10px;color:var(--muted);margin-top:3px}
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-field-full{grid-column:auto}.role-choice{grid-template-columns:1fr}.stat-grid-five,.stat-grid-three{grid-template-columns:1fr 1fr}.bar-end{flex-wrap:wrap;justify-content:flex-end}.dev{order:3}.status-card{padding:24px}.profile-main,.profile-side{padding:20px}}
 
 .conditional-fields[hidden]{display:none!important}
+.it .sp{margin-left:auto;display:flex;gap:12px;align-items:center}.it .sp form{margin:0}
+label.it{cursor:pointer}
+.row-form{display:flex;gap:10px;margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;cursor:pointer;border:0;padding:0;margin:0}
+.sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--blue)}.sw:checked:after{left:21px}
+.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
