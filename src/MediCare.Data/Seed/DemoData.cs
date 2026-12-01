@@ -17,6 +17,7 @@ public record DemoDoctor(int Id, string FullName, int SpecializationId, string C
     public int SlotMinutes => 30;
     public int YearsExperience => 8 + Id;
     public string LicenseNumber => "LIC-" + (55000 + Id);
+    public string Phone => "+20 111 000 00" + Id.ToString("00");
 }
 
 public record DemoPatient(int Id, string FullName, string BloodType, string? Allergies, bool IsActive)
@@ -33,6 +34,8 @@ public record DemoAppointment(int Id, int DoctorId, int PatientId, DateTime Star
     public string BookingReference => "MC-" + (10000 + Id);
     public DateTime EndUtc => StartUtc.AddMinutes(SlotMinutes);
 }
+
+public record DemoPayment(int AppointmentId, decimal Amount, DateTime DueDateUtc, DateTime? PaidAtUtc, PaymentMethod Method, PaymentStatus Status);
 
 public record DemoDayHours(DayOfWeek Day, TimeSpan From, TimeSpan To, bool IsOff);
 
@@ -64,6 +67,26 @@ public static class DemoData
         new DemoDayHours(DayOfWeek.Saturday, TimeSpan.Zero, TimeSpan.Zero, true),
     };
 
+    // Reference data: also seeded when demo data is off, so ids 1-4 always match the Fakes.
+    public static readonly IReadOnlyList<DemoSpecialization> Specializations = new[]
+    {
+        new DemoSpecialization(1, "Cardiology"),
+        new DemoSpecialization(2, "Dermatology"),
+        new DemoSpecialization(3, "Pediatrics"),
+        new DemoSpecialization(4, "Orthopedics"),
+    };
+
+    // Paid for Completed (paid when the visit ended), Pending for Pending/Confirmed (due at the visit), none for
+    // Cancelled/Rejected. Method alternates cash/card so the admin screens have both.
+    public static DemoPayment? PaymentFor(DemoAppointment a) => a.Status switch
+    {
+        AppointmentStatus.Completed => new DemoPayment(a.Id, a.Fee, a.StartUtc, a.EndUtc, Method(a), PaymentStatus.Paid),
+        AppointmentStatus.Pending or AppointmentStatus.Confirmed => new DemoPayment(a.Id, a.Fee, a.StartUtc, null, Method(a), PaymentStatus.Pending),
+        _ => null
+    };
+
+    private static PaymentMethod Method(DemoAppointment a) => a.Id % 3 == 0 ? PaymentMethod.Card : PaymentMethod.Cash;
+
     private static readonly string[] Reasons =
     {
         "Routine check", "Follow-up", "Blood pressure review", "Chest discomfort", "Skin allergy", "Headache",
@@ -76,13 +99,7 @@ public static class DemoData
     {
         var today = DateTime.SpecifyKind(utcNow.Date, DateTimeKind.Utc);
 
-        var specializations = new List<DemoSpecialization>
-        {
-            new DemoSpecialization(1, "Cardiology"),
-            new DemoSpecialization(2, "Dermatology"),
-            new DemoSpecialization(3, "Pediatrics"),
-            new DemoSpecialization(4, "Orthopedics"),
-        };
+        var specializations = Specializations.ToList();
 
         // Ids 1-7 are unchanged from the original Fake data. 8 is Rejected and 9 is Suspended so the admin
         // doctor screen has every status to filter on. Only Approved doctors get appointments.

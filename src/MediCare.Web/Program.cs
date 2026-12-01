@@ -48,12 +48,13 @@ app.UseAuthorization();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // Optional: create/migrate the database and seed reference data (Database:MigrateOnStart = true).
+// Database:SeedDemoData = true also seeds the demo users, doctors, patients and 12 months of appointments (dev only).
 if (config.GetValue<bool>("Database:MigrateOnStart"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await db.Database.MigrateAsync();
-    await DbSeeder.SeedAsync(db);
+    await DbSeeder.SeedAsync(db, config.GetValue<bool>("Database:SeedDemoData"));
 }
 
 app.Run();
