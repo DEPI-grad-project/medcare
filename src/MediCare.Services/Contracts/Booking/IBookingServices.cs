@@ -13,7 +13,8 @@ public interface IDoctorDiscoveryService
 
 public interface IAvailabilityService
 {
-    Task<IReadOnlyList<SlotDto>> GetSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default);
+    // Range based because FullCalendar asks for a visible period (week/day), not a single date.
+    Task<ServiceResult<IReadOnlyList<SlotDto>>> GetSlotsAsync(int doctorId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
     Task<bool> IsSlotFreeAsync(int doctorId, DateTime startUtc, CancellationToken ct = default);
 }
 

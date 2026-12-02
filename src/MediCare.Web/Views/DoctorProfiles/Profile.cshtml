@@ -48,7 +48,10 @@
         <div class="notice">This is a temporary public profile using the project's Fake data.</div>
         @if (User.IsInRole("Patient"))
         {
-            <a class="btn btn-wide" asp-controller="Dashboard" asp-action="Patient">Go to Patient Dashboard</a>
+            <div class="actions-row">
+                <a class="btn btn-wide" href="/Book/@Model.Doctor.Id">Book appointment</a>
+                <a class="btn btn-quiet btn-wide" asp-controller="Dashboard" asp-action="Patient">Go to Patient Dashboard</a>
+            </div>
         }
         else if (User.Identity?.IsAuthenticated != true)
         {

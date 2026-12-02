@@ -1,8 +1,11 @@
 using MediCare.Data;
 using MediCare.Data.Repositories;
 using MediCare.Data.Seed;
+using MediCare.Services.Contracts.Accounts;
 using MediCare.Services.Registration;
+using MediCare.Web.Hubs;
 using MediCare.Web.Infrastructure;
+using MediCare.Web.Realtime;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -22,6 +25,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Features: each owner edits only their own AddXxxFeature method (MediCare.Services/Registration).
 builder.Services
     .AddFakeStore()
+    .AddSharedServices()            // Mohamed (IClinicClock)
     .AddBookingFeature(config)      // Mohamed
     .AddDoctorsFeature(config)      // Leqaa
     .AddAccountsFeature(config)     // Malak
@@ -29,6 +33,11 @@ builder.Services
     .AddAdminManagement();          // Ashraf: admin doctors/patients/appointments screens
 
 builder.Services.AddControllersWithViews();
+
+// Real-time notifications. The SignalR notifier replaces the log-only one registered by AddAccountsFeature.
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
+builder.Services.AddHealthChecks();
 
 // Placeholder authentication until Malak's Identity is merged (feature/identity replaces this block).
 builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o =>
@@ -58,6 +67,8 @@ if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();   /
 app.UseAuthorization();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHub<NotificationHub>("/hubs/notifications");
+app.MapHealthChecks("/health");   // Healthy / Unhealthy only, no details
 
 // Optional: create/migrate the database and seed reference data (Database:MigrateOnStart = true).
 // Database:SeedDemoData = true also seeds the demo users, doctors, patients and 12 months of appointments (dev only).

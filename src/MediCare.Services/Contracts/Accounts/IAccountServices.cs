@@ -1,3 +1,4 @@
+using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Dtos;
 
@@ -31,6 +32,13 @@ public interface INotificationService
     Task<int> UnreadCountAsync(string userId, CancellationToken ct = default);
     Task<NotificationPreferenceDto> GetPreferencesAsync(string userId, CancellationToken ct = default);
     Task SetPreferencesAsync(string userId, NotificationPreferenceDto preferences, CancellationToken ct = default);
+}
+
+// Builds the notification content for each event type (Factory pattern). Every feature publishes through it.
+public interface INotificationFactory
+{
+    NotificationRequest ForAppointment(NotificationType type, AppointmentDto appointment, string recipientUserId);
+    NotificationRequest ForPrescription(PrescriptionDto prescription, string recipientUserId);
 }
 
 // Defined here by Malak, implemented by the SignalR hub (Mohamed).

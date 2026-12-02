@@ -36,28 +36,29 @@ public class FakeAvailabilityService : IAvailabilityService
     public FakeAvailabilityService(FakeStore s) => _s = s;
 
     // Fake simplification: working hours are treated as UTC. The real service converts from the clinic time zone.
-    public Task<IReadOnlyList<SlotDto>> GetSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default)
+    public Task<ServiceResult<IReadOnlyList<SlotDto>>> GetSlotsAsync(int doctorId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
     {
         var list = new List<SlotDto>();
-        if (_s.Schedules.TryGetValue(doctorId, out var sch))
+        if (toUtc > fromUtc && _s.Schedules.TryGetValue(doctorId, out var sch))
         {
-            var day = sch.Weekly.FirstOrDefault(w => w.Day == date.DayOfWeek);
-            var onVacation = sch.Vacations.Any(v => date >= v.From && date <= v.To);
-            if (day is not null && !day.IsOff && !onVacation)
+            for (var date = DateOnly.FromDateTime(fromUtc); date <= DateOnly.FromDateTime(toUtc); date = date.AddDays(1))
             {
+                var day = sch.Weekly.FirstOrDefault(w => w.Day == date.DayOfWeek);
+                if (day is null || day.IsOff || sch.Vacations.Any(v => date >= v.From && date <= v.To)) continue;
                 var start = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) + day.From;
                 var end = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) + day.To;
                 for (var t = start; t.AddMinutes(sch.SlotMinutes) <= end; t = t.AddMinutes(sch.SlotMinutes))
-                    list.Add(new SlotDto(t, t.AddMinutes(sch.SlotMinutes), t > DateTime.UtcNow && !IsTaken(doctorId, t)));
+                    if (t >= fromUtc && t < toUtc)
+                        list.Add(new SlotDto(t, t.AddMinutes(sch.SlotMinutes), t > DateTime.UtcNow && !IsTaken(doctorId, t)));
             }
         }
-        return Task.FromResult<IReadOnlyList<SlotDto>>(list);
+        return Task.FromResult(ServiceResult<IReadOnlyList<SlotDto>>.Ok(list));
     }
 
     public async Task<bool> IsSlotFreeAsync(int doctorId, DateTime startUtc, CancellationToken ct = default)
     {
-        var slots = await GetSlotsAsync(doctorId, DateOnly.FromDateTime(startUtc), ct);
-        return slots.Any(s => s.StartUtc == startUtc && s.Available);
+        var r = await GetSlotsAsync(doctorId, startUtc, startUtc.AddMinutes(1), ct);
+        return r.Data!.Any(s => s.StartUtc == startUtc && s.Available);
     }
 
     private bool IsTaken(int doctorId, DateTime start) => _s.Appointments.Any(a => a.DoctorId == doctorId && a.StartUtc == start &&

@@ -43,7 +43,7 @@ public class FakeStore
 
         foreach (var p in data.Patients) PatientGenders[p.Id] = p.Gender;
         foreach (var p in data.Patients)
-            Patients.Add(new PatientProfileDto(p.Id, p.UserId, p.FullName, p.Email, p.Phone, p.DateOfBirth, p.BloodType, p.Allergies, null, p.IsActive));
+            Patients.Add(new PatientProfileDto(p.Id, p.UserId, p.FullName, p.Email, p.Phone, p.DateOfBirth, p.BloodType, p.Allergies, null, p.IsActive, p.Gender));
 
         // Demo-only credentials for the temporary Login page (Malak). User ids match DemoData so Notification FKs hold.
         Accounts.Add(new FakeAccountRecord("pat-user-1", "Ahmed Mansour", "ahmed@example.com", "+20 100 000 0001",

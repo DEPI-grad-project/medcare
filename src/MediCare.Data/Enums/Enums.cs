@@ -8,7 +8,8 @@ public enum NotificationType
 {
     AppointmentBooked = 0, AppointmentConfirmed = 1, AppointmentRejected = 2, AppointmentCancelled = 3,
     AppointmentReminder = 4, PrescriptionReady = 5, RecordAdded = 6, DoctorApproved = 7, DoctorRejected = 8, System = 9,
-    DoctorSuspended = 10   // appended 1 Dec for admin doctor suspension
+    DoctorSuspended = 10,          // appended 1 Dec for admin doctor suspension
+    AppointmentRescheduled = 11    // appended from Mohamed's booking implementation
 }
 
 // Added 1 Dec for the Payments tables in the database design (PaymentStatus, PaymentType lookups; Method column).
