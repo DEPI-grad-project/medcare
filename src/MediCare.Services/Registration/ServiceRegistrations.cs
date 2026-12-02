@@ -64,13 +64,13 @@ public static class ServiceRegistrations
     public static IServiceCollection AddAdminFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "Specialization")) s.AddScoped<ISpecializationService, FakeSpecializationService>();
-        else throw FeatureFlags.NotReady("Specialization");
+        else s.AddScoped<ISpecializationService, MediCare.Services.Admin.SpecializationService>();
         if (FeatureFlags.UseFake(c, "ClinicSettings")) s.AddScoped<IClinicSettingsService, FakeClinicSettingsService>();
-        else throw FeatureFlags.NotReady("ClinicSettings");
+        else s.AddScoped<IClinicSettingsService, MediCare.Services.Admin.ClinicSettingsService>();
         if (FeatureFlags.UseFake(c, "Admin")) s.AddScoped<IAdminService, FakeAdminService>();
-        else throw FeatureFlags.NotReady("Admin");
+        else s.AddScoped<IAdminService, MediCare.Services.Admin.AdminService>();
         if (FeatureFlags.UseFake(c, "Report")) s.AddScoped<IReportService, FakeReportService>();
-        else throw FeatureFlags.NotReady("Report");
+        else s.AddScoped<IReportService, MediCare.Services.Admin.ReportService>();
         return s;
     }
 }

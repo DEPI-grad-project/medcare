@@ -26,6 +26,7 @@ public interface IAppointmentService
     Task<ServiceResult> ConfirmAsync(int appointmentId, int doctorId, CancellationToken ct = default);
     Task<ServiceResult> RejectAsync(int appointmentId, int doctorId, string? reason, CancellationToken ct = default);
     Task<ServiceResult> CompleteAsync(int appointmentId, CancellationToken ct = default);
+    // Must save reason in Appointments.CancelReason. AdminAppointmentService (Ashraf) sends the notifications, so do not notify here.
     Task<ServiceResult> AdminCancelAsync(int appointmentId, string? reason, CancellationToken ct = default);
     Task<ServiceResult<AppointmentDto>> GetByIdAsync(int appointmentId, CancellationToken ct = default);
     Task<IReadOnlyList<AppointmentDto>> GetForPatientAsync(int patientId, AppointmentStatus? status = null, CancellationToken ct = default);

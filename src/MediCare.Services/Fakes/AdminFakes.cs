@@ -1,6 +1,7 @@
 using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Admin;
 using MediCare.Services.Contracts.Common;
+using MediCare.Services.Admin;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Fakes;
@@ -16,7 +17,8 @@ public class FakeSpecializationService : FakeBase, ISpecializationService
 
     public Task<ServiceResult<int>> AddAsync(string name, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(name) || _s.Specs.Any(x => x.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))) return Fail<int>(ErrorCodes.Invalid);
+        if (MediCare.Services.Admin.AdminRules.ValidateSpecializationName(name) is { } bad) return Fail<int>(bad.ErrorCode!, bad.Message);
+        if (_s.Specs.Any(x => x.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))) return Fail<int>(ErrorCodes.Invalid, $"{name.Trim()} already exists.");
         lock (_s.Lock) { var id = _s.Specs.Count == 0 ? 1 : _s.Specs.Max(x => x.Id) + 1; _s.Specs.Add(new SpecializationDto(id, name.Trim(), 0)); return Ok(id); }
     }
 
@@ -35,7 +37,12 @@ public class FakeClinicSettingsService : FakeBase, IClinicSettingsService
     private readonly FakeStore _s;
     public FakeClinicSettingsService(FakeStore s) => _s = s;
     public Task<ClinicSettingsDto> GetAsync(CancellationToken ct = default) => Task.FromResult(_s.Settings);
-    public Task<ServiceResult> SaveAsync(ClinicSettingsDto settings, CancellationToken ct = default) { _s.Settings = settings; return Ok(); }
+    public Task<ServiceResult> SaveAsync(ClinicSettingsDto settings, CancellationToken ct = default)
+    {
+        if (MediCare.Services.Admin.AdminRules.ValidateSettings(settings) is { } bad) return Task.FromResult(bad);
+        _s.Settings = settings with { ClinicName = settings.ClinicName.Trim() };
+        return Ok();
+    }
 }
 
 public class FakeAdminService : IAdminService
@@ -45,7 +52,7 @@ public class FakeAdminService : IAdminService
 
     public Task<DashboardSummaryDto> GetSummaryAsync(CancellationToken ct = default) =>
         Task.FromResult(new DashboardSummaryDto(_s.Appointments.Count, _s.Doctors.Count(d => d.Status == DoctorStatus.Approved), _s.Patients.Count,
-            _s.Appointments.Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Rejected).Sum(a => a.Fee),
+            _s.Appointments.Where(a => a.Status == AppointmentStatus.Completed).Sum(a => a.Fee),   // same rule as the monthly report
             _s.Doctors.Count(d => d.Status == DoctorStatus.Pending)));
 }
 
@@ -54,14 +61,28 @@ public class FakeReportService : FakeBase, IReportService
     private readonly FakeStore _s;
     public FakeReportService(FakeStore s) => _s = s;
 
+    // Payments follow the seed rule (DemoData.PaymentFor): Paid for Completed, Pending for Pending/Confirmed.
+    private IEnumerable<ReportMath.PaymentRow> Payments() => _s.Appointments
+        .Where(a => a.Status is AppointmentStatus.Completed or AppointmentStatus.Pending or AppointmentStatus.Confirmed)
+        .Select(a => new ReportMath.PaymentRow(a.StartUtc, a.Status == AppointmentStatus.Completed ? PaymentStatus.Paid : PaymentStatus.Pending, a.Fee, a.Specialty));
+
     public Task<IReadOnlyList<MonthlyPoint>> MonthlyAppointmentsAsync(int year, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<MonthlyPoint>>(Enumerable.Range(1, 12).Select(m => new MonthlyPoint(m, new[] { 620, 700, 810, 760, 900, 980, 1040, 1100, 1210, 1284, 0, 0 }[m - 1], m * 20000m)).ToList());
+        Task.FromResult(ReportMath.Monthly(year, _s.Appointments.Select(a => new ReportMath.VisitRow(a.StartUtc)), Payments()));
 
     public Task<IReadOnlyList<NamedCount>> TopSpecializationsAsync(int take, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<NamedCount>>(_s.Appointments.GroupBy(a => a.Specialty).Select(g => new NamedCount(g.Key, g.Count())).OrderByDescending(x => x.Count).Take(take).ToList());
+        Task.FromResult(ReportMath.Top(_s.Appointments.Select(a => a.Specialty), take));
 
     public Task<IReadOnlyList<NamedCount>> TopDoctorsAsync(int take, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<NamedCount>>(_s.Appointments.GroupBy(a => a.DoctorName).Select(g => new NamedCount(g.Key, g.Count())).OrderByDescending(x => x.Count).Take(take).ToList());
+        Task.FromResult(ReportMath.Top(_s.Appointments.Select(a => a.DoctorName), take));
 
-    public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) => Fail<byte[]>(ErrorCodes.InvalidState, "Export is not implemented yet.");
+    public Task<DemographicsDto> DemographicsAsync(CancellationToken ct = default) =>
+        Task.FromResult(ReportMath.Demographics(
+            _s.Patients.Select(p => new ReportMath.PersonRow(_s.PatientGenders.GetValueOrDefault(p.Id), p.DateOfBirth)),
+            DateOnly.FromDateTime(DateTime.UtcNow)));
+
+    public Task<RevenueReportDto> RevenueAsync(int year, CancellationToken ct = default) =>
+        Task.FromResult(ReportMath.Revenue(year, Payments()));
+
+    public Task<ServiceResult<byte[]>> ExportAsync(string format, int year, CancellationToken ct = default) =>
+        ReportExporter.ExportAsync(this, format, year, ct);
 }

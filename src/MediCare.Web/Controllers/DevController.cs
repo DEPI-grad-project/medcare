@@ -15,9 +15,20 @@ public class DevController : Controller
     {
         if (!_env.IsDevelopment()) return NotFound();
         if (role is not null && DevRole.Users.ContainsKey(role))
-            Response.Cookies.Append(DevRole.CookieName, role, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax });
+        {
+            Response.Cookies.Delete(DevRole.UserCookieName);
+            Response.Cookies.Append(DevRole.CookieName, role, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true
+            });
+        }
         else if (role == "None")
+        {
             Response.Cookies.Delete(DevRole.CookieName);
+            Response.Cookies.Delete(DevRole.UserCookieName);
+        }
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
 }

@@ -57,6 +57,9 @@ public class MedicalRecordConfiguration : IEntityTypeConfiguration<MedicalRecord
         b.HasKey(r => r.Id);
         b.HasIndex(r => r.AppointmentId).IsUnique();
         b.HasOne(r => r.Appointment).WithOne(a => a.MedicalRecord).HasForeignKey<MedicalRecord>(r => r.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        // DoctorId and PatientId were plain ints with no constraint. Restrict: a record must never vanish with its doctor or patient.
+        b.HasOne<DoctorProfile>().WithMany().HasForeignKey(r => r.DoctorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<PatientProfile>().WithMany().HasForeignKey(r => r.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.Property(r => r.Diagnosis).HasMaxLength(500).IsRequired();
         b.Property(r => r.Symptoms).HasMaxLength(2000);
         b.Property(r => r.TreatmentNotes).HasMaxLength(4000);

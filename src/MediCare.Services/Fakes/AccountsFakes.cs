@@ -12,28 +12,97 @@ public class FakeAccountService : FakeBase, IAccountService
 {
     private readonly FakeStore _s;
     private readonly IDoctorProfileService _doctors;
-    public FakeAccountService(FakeStore s, IDoctorProfileService doctors) { _s = s; _doctors = doctors; }
+
+    public FakeAccountService(FakeStore s, IDoctorProfileService doctors)
+    {
+        _s = s;
+        _doctors = doctors;
+    }
 
     public Task<ServiceResult<string>> RegisterPatientAsync(RegisterPatientRequest r, CancellationToken ct = default)
     {
         lock (_s.Lock)
         {
-            if (_s.Patients.Any(p => p.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase))) return Fail<string>(ErrorCodes.Invalid, "Email already registered.");
+            if (_s.Accounts.Any(a => a.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase))
+                || _s.Patients.Any(p => p.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase)))
+                return Fail<string>(ErrorCodes.Invalid, "This email is already registered.");
+
             var id = _s.NextId++;
-            _s.Patients.Add(new PatientProfileDto(id, "pat-user-" + id, r.FullName, r.Email, r.Phone, r.DateOfBirth, r.BloodType, r.Allergies, null, true));
-            return Ok("pat-user-" + id);
+            var userId = "pat-user-" + id;
+            _s.Patients.Add(new PatientProfileDto(id, userId, r.FullName, r.Email, r.Phone, r.DateOfBirth,
+                r.BloodType, r.Allergies, null, true));
+            _s.Accounts.Add(new FakeAccountRecord(userId, r.FullName, r.Email, r.Phone, Roles.Patient,
+                FakePasswordHasher.Hash(r.Password), PatientId: id));
+            _s.Preferences[userId] = new NotificationPreferenceDto(true, true, true, true);
+            return Ok(userId);
         }
     }
 
     public async Task<ServiceResult<string>> RegisterDoctorAsync(RegisterDoctorRequest r, CancellationToken ct = default)
     {
-        var userId = "doc-user-" + Guid.NewGuid().ToString("N")[..8];
-        var res = await _doctors.CreatePendingAsync(new CreateDoctorProfileRequest(userId, r.FullName, r.SpecializationId, r.City, r.Fee, null, null, r.LicenseNumber), ct);
-        return res.Success ? ServiceResult<string>.Ok(userId) : ServiceResult<string>.Fail(res.ErrorCode ?? ErrorCodes.Invalid, res.Message);
+        lock (_s.Lock)
+        {
+            if (_s.Accounts.Any(a => a.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase))
+                || _s.Patients.Any(p => p.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase)))
+                return ServiceResult<string>.Fail(ErrorCodes.Invalid, "This email is already registered.");
+        }
+
+        var userId = "doc-user-" + Guid.NewGuid().ToString("N")[..10];
+        var created = await _doctors.CreatePendingAsync(
+            new CreateDoctorProfileRequest(userId, r.FullName, r.SpecializationId, r.City, r.Fee,
+                null, null, r.LicenseNumber), ct);
+
+        if (!created.Success)
+            return ServiceResult<string>.Fail(created.ErrorCode ?? ErrorCodes.Invalid,
+                created.Message ?? "Could not create the doctor profile.");
+
+        lock (_s.Lock)
+        {
+            _s.Accounts.Add(new FakeAccountRecord(userId, r.FullName, r.Email, r.Phone, Roles.Doctor,
+                FakePasswordHasher.Hash(r.Password), DoctorId: created.Data, LicenseNumber: r.LicenseNumber));
+        }
+
+        return ServiceResult<string>.Ok(userId);
     }
 
-    public Task<ServiceResult<SignInResultDto>> SignInAsync(SignInRequest r, CancellationToken ct = default) =>
-        Ok(new SignInResultDto("dev-patient", Roles.Patient, "/"));
+    public async Task<ServiceResult<SignInResultDto>> SignInAsync(SignInRequest r, CancellationToken ct = default)
+    {
+        FakeAccountRecord? account;
+        lock (_s.Lock)
+            account = _s.Accounts.FirstOrDefault(a => a.Email.Equals(r.Email, StringComparison.OrdinalIgnoreCase));
+
+        if (account is null || !FakePasswordHasher.Verify(r.Password, account.PasswordHash))
+            return ServiceResult<SignInResultDto>.Fail(ErrorCodes.Invalid, "Email or password is incorrect.");
+
+        if (account.Role == Roles.Doctor && !await _doctors.IsApprovedAsync(account.UserId, ct))
+        {
+            var doctor = await _doctors.GetByUserIdAsync(account.UserId, ct);
+            var message = doctor.Data?.Status switch
+            {
+                DoctorStatus.Rejected => "Your doctor registration was rejected. Please contact the Admin.",
+                DoctorStatus.Suspended => "This doctor account is suspended. Please contact the Admin.",
+                _ => "Your doctor account is pending admin approval. Please try again after approval."
+            };
+            return ServiceResult<SignInResultDto>.Fail(ErrorCodes.NotAllowed, message);
+        }
+
+        if (account.Role == Roles.Patient && account.PatientId is int patientId)
+        {
+            var patient = _s.Patients.FirstOrDefault(p => p.Id == patientId);
+            if (patient is null || !patient.IsActive)
+                return ServiceResult<SignInResultDto>.Fail(ErrorCodes.NotAllowed, "This patient account is inactive.");
+        }
+
+        var path = account.Role switch
+        {
+            Roles.Patient => "/Dashboard/Patient",
+            Roles.Doctor => "/Dashboard/Doctor",
+            Roles.Admin => "/Dashboard/Admin",
+            _ => "/"
+        };
+
+        return ServiceResult<SignInResultDto>.Ok(new SignInResultDto(account.UserId, account.Role, path));
+    }
 
     public Task SignOutAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
@@ -79,8 +148,14 @@ public class FakePatientService : FakeBase, IPatientService
 
     public Task<PagedResult<PatientProfileDto>> SearchAsync(string? query, bool? active, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
+        // Name, patient id (12 or MC-000012) or phone digits, like the admin Patients screen in the prototype.
+        var digits = new string((query ?? "").Where(char.IsDigit).ToArray());
         var q = _s.Patients.Where(p => (active is null || p.IsActive == active)
-            && (string.IsNullOrWhiteSpace(query) || p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase)));
+            && (string.IsNullOrWhiteSpace(query)
+                || p.FullName.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (digits.Length > 0 && int.TryParse(digits, out var id) && id == p.Id)
+                || (digits.Length >= 3 && new string((p.Phone ?? "").Where(char.IsDigit).ToArray()).Contains(digits))))
+            .OrderBy(p => p.Id);
         return Task.FromResult(Page(q, page, pageSize));
     }
 }

@@ -57,3 +57,7 @@ The .NET solution and project files will be created and maintained using the agr
 ## Existing documentation
 
 The original files in `Documentation/` and `Project_Documentation.pdf` are retained. New technical documentation belongs in `docs/`.
+
+## Temporary Fake account testing
+
+The local-only Login, Sign Up, doctor profile, and role dashboards are documented in [FAKE-DEMO-GUIDE.md](FAKE-DEMO-GUIDE.md). They use the in-memory Fake store and are available only in the Development environment.

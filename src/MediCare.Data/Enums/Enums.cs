@@ -7,5 +7,11 @@ public enum DoctorStatus { Pending = 0, Approved = 1, Rejected = 2, Suspended = 
 public enum NotificationType
 {
     AppointmentBooked = 0, AppointmentConfirmed = 1, AppointmentRejected = 2, AppointmentCancelled = 3,
-    AppointmentReminder = 4, PrescriptionReady = 5, RecordAdded = 6, DoctorApproved = 7, DoctorRejected = 8, System = 9
+    AppointmentReminder = 4, PrescriptionReady = 5, RecordAdded = 6, DoctorApproved = 7, DoctorRejected = 8, System = 9,
+    DoctorSuspended = 10   // appended 1 Dec for admin doctor suspension
 }
+
+// Added 1 Dec for the Payments tables in the database design (PaymentStatus, PaymentType lookups; Method column).
+public enum PaymentStatus { Pending = 0, Paid = 1, Refunded = 2, Failed = 3 }
+public enum PaymentMethod { Cash = 0, Card = 1, Wallet = 2 }
+public enum PaymentType { ConsultationFee = 0, Refund = 1 }
