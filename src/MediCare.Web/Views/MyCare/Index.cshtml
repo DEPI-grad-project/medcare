@@ -1,0 +1,209 @@
+@using System.Globalization
+@model MyCareIndexViewModel
+@inject IClinicClock Clock
+@{
+    ViewData["Title"] = "My care";
+    var retryUrl = Context.Request.Path + Context.Request.QueryString;
+    var statuses = new List<UiPickerOption>
+    {
+        new("", "All statuses"),
+        new(AppointmentStatus.Pending.ToString(), "Pending"),
+        new(AppointmentStatus.Confirmed.ToString(), "Confirmed"),
+        new(AppointmentStatus.Completed.ToString(), "Completed"),
+        new(AppointmentStatus.Cancelled.ToString(), "Cancelled"),
+        new(AppointmentStatus.Rejected.ToString(), "Rejected")
+    };
+    var scopes = new List<UiPickerOption>
+    {
+        new("all", "Upcoming and past"),
+        new("upcoming", "Upcoming only"),
+        new("past", "Past only")
+    };
+}
+
+<div class="mycare-head">
+    <div>
+        <h1>My care</h1>
+        <p class="ui-lede mb-0">
+            @if (!string.IsNullOrWhiteSpace(Model.PatientName))
+            {
+                <text>@Model.PatientName · </text>
+            }
+            Your upcoming and past appointments in Cairo clinic time. Read-only overview.
+        </p>
+    </div>
+    <a class="btn blue" asp-controller="Home" asp-action="Index">Find a doctor</a>
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("_UiState", UiStateModel.Error(
+        "We could not load your care summary",
+        Model.Error,
+        "Try again",
+        retryUrl))
+}
+else
+{
+    <section class="mb-4" aria-labelledby="care-kpi-heading">
+        <h2 id="care-kpi-heading" class="ui-sr">Appointment summary</h2>
+        <div class="row g-3">
+            <div class="col-6 col-lg-3">@await Html.PartialAsync("_UiKpi", new UiKpiModel("Upcoming", Model.UpcomingCount.ToString(), "blue", "Pending or confirmed"))</div>
+            <div class="col-6 col-lg-3">@await Html.PartialAsync("_UiKpi", new UiKpiModel("Past visits", Model.PastCount.ToString(), "sky"))</div>
+            <div class="col-6 col-lg-3">@await Html.PartialAsync("_UiKpi", new UiKpiModel("Pending", Model.PendingCount.ToString(), "caramel"))</div>
+            <div class="col-6 col-lg-3">@await Html.PartialAsync("_UiKpi", new UiKpiModel("Completed", Model.CompletedCount.ToString()))</div>
+        </div>
+    </section>
+
+    <form method="get" action="/MyCare" class="ui-card mb-4" role="search" data-ui-busy>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-5 col-lg-4">
+                <noscript>
+                    <label class="ui-label" for="mc-scope-fallback">View</label>
+                    <select id="mc-scope-fallback" class="ui-input" name="scope">
+                        @foreach (var opt in scopes)
+                        {
+                            <option value="@opt.Value" selected="@(Model.Scope == opt.Value)">@opt.Text</option>
+                        }
+                    </select>
+                </noscript>
+                @await Html.PartialAsync("_UiPicker", new UiPickerModel("pick-scope", "Choose view", "scope", "View", scopes, Model.Scope, "Show all"))
+            </div>
+            <div class="col-12 col-md-5 col-lg-4">
+                <noscript>
+                    <label class="ui-label" for="mc-status-fallback">Status</label>
+                    <select id="mc-status-fallback" class="ui-input" name="status">
+                        @foreach (var opt in statuses)
+                        {
+                            <option value="@opt.Value" selected="@(Model.StatusFilter?.ToString() == opt.Value)">@opt.Text</option>
+                        }
+                    </select>
+                </noscript>
+                @await Html.PartialAsync("_UiPicker", new UiPickerModel("pick-status", "Filter by status", "status", "Status", statuses, Model.StatusFilter?.ToString()))
+            </div>
+            <div class="col-12 col-md-2 col-lg-4 d-flex gap-2">
+                <button type="submit" class="btn blue">Apply</button>
+                @if (Model.HasFilters)
+                {
+                    <a class="btn soft" href="/MyCare">Clear</a>
+                }
+            </div>
+        </div>
+    </form>
+
+    @if (Model.ShowUpcoming)
+    {
+        <section class="ui-card mb-4" aria-labelledby="upcoming-heading">
+            <div class="ui-toolbar">
+                <div>
+                    <h2 id="upcoming-heading" class="mb-1">Upcoming appointments</h2>
+                    <p class="muted mb-0">@Model.Upcoming.Count @(Model.Upcoming.Count == 1 ? "appointment" : "appointments") scheduled</p>
+                </div>
+            </div>
+
+            @if (Model.Upcoming.Count == 0)
+            {
+                @await Html.PartialAsync("_UiState", Model.HasFilters
+                    ? UiStateModel.Empty("No upcoming appointments match your filter", "Clear your filter to see all upcoming visits.", "Clear filters", "/MyCare")
+                    : UiStateModel.Empty("No upcoming appointments", "When you book a visit with an approved doctor, it will appear here.", "Find a doctor", "/"))
+            }
+            else
+            {
+                <div class="tw" role="region" aria-label="Upcoming appointments" tabindex="0">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Doctor</th>
+                                <th>Date &amp; time (Cairo)</th>
+                                <th>Type</th>
+                                <th class="num">Fee</th>
+                                <th>Status</th>
+                                <th class="ra">Doctor profile</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Upcoming)
+                            {
+                                var startLocal = Clock.ToClinicTime(a.StartUtc);
+                                var endLocal = Clock.ToClinicTime(a.EndUtc);
+                                <tr>
+                                    <td><strong>@a.BookingReference</strong></td>
+                                    <td>
+                                        <strong>@a.DoctorName</strong>
+                                        <div class="muted">@a.Specialty</div>
+                                    </td>
+                                    <td>
+                                        @startLocal.ToString("ddd, d MMM yyyy", CultureInfo.InvariantCulture)
+                                        <div class="muted">@startLocal.ToString("HH:mm", CultureInfo.InvariantCulture) – @endLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</div>
+                                    </td>
+                                    <td>@a.Type</td>
+                                    <td class="num">@a.Fee.ToString("0.##") EGP</td>
+                                    <td>@await Html.PartialAsync("_UiStatus", a.Status.ToString())</td>
+                                    <td class="ra">
+                                        <a class="btn out sm" asp-controller="DoctorProfiles" asp-action="Profile" asp-route-id="@a.DoctorId">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+    @if (Model.ShowPast)
+    {
+        <section class="ui-card" aria-labelledby="past-heading">
+            <div class="ui-toolbar">
+                <div>
+                    <h2 id="past-heading" class="mb-1">Past appointments</h2>
+                    <p class="muted mb-0">@Model.Past.Count @(Model.Past.Count == 1 ? "visit" : "visits") in history</p>
+                </div>
+            </div>
+
+            @if (Model.Past.Count == 0)
+            {
+                @await Html.PartialAsync("_UiState", Model.HasFilters
+                    ? UiStateModel.Empty("No past appointments match your filter", "Clear your filter to see your appointment history.", "Clear filters", "/MyCare")
+                    : UiStateModel.Empty("No past appointments yet", "Completed, cancelled and earlier visits will appear here."))
+            }
+            else
+            {
+                <div class="tw" role="region" aria-label="Past appointments" tabindex="0">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Doctor</th>
+                                <th>Date &amp; time (Cairo)</th>
+                                <th>Type</th>
+                                <th>Reason</th>
+                                <th class="num">Fee</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Past)
+                            {
+                                var startLocal = Clock.ToClinicTime(a.StartUtc);
+                                <tr>
+                                    <td><strong>@a.BookingReference</strong></td>
+                                    <td>
+                                        <strong>@a.DoctorName</strong>
+                                        <div class="muted">@a.Specialty</div>
+                                    </td>
+                                    <td>@startLocal.ToString("ddd, d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)</td>
+                                    <td>@a.Type</td>
+                                    <td>@(string.IsNullOrWhiteSpace(a.Reason) ? "—" : a.Reason)</td>
+                                    <td class="num">@a.Fee.ToString("0.##") EGP</td>
+                                    <td>@await Html.PartialAsync("_UiStatus", a.Status.ToString())</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}
