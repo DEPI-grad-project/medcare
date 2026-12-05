@@ -6,6 +6,7 @@ using MediCare.Services.Contracts.Doctors;
 using MediCare.Services.Fakes;
 using MediCare.Services.Implementations.Accounts;
 using MediCare.Services.Implementations.Booking;
+using MediCare.Services.Implementations.Doctors;
 using MediCare.Services.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +30,6 @@ public static class ServiceRegistrations
         if (FeatureFlags.UseFake(c, "DoctorDiscovery")) s.AddScoped<IDoctorDiscoveryService, FakeDoctorDiscoveryService>();
         else throw FeatureFlags.NotReady("DoctorDiscovery");
         s.AddSingleton<IAppointmentFactory, AppointmentFactory>();
-        // Switch Availability and Appointment together: the real ones need the database (and the Migration).
         if (FeatureFlags.UseFake(c, "Availability")) s.AddScoped<IAvailabilityService, FakeAvailabilityService>();
         else s.AddScoped<IAvailabilityService, AvailabilityService>();
         if (FeatureFlags.UseFake(c, "Appointment")) s.AddScoped<IAppointmentService, FakeAppointmentService>();
@@ -40,14 +40,20 @@ public static class ServiceRegistrations
     // Owner: Leqaa
     public static IServiceCollection AddDoctorsFeature(this IServiceCollection s, IConfiguration c)
     {
-        if (FeatureFlags.UseFake(c, "DoctorProfile")) s.AddScoped<IDoctorProfileService, FakeDoctorProfileService>();
-        else throw FeatureFlags.NotReady("DoctorProfile");
+        if (FeatureFlags.UseFake(c, "DoctorProfile"))
+            s.AddScoped<IDoctorProfileService, FakeDoctorProfileService>();
+        else
+            s.AddScoped<IDoctorProfileService, DoctorProfileService>();
+
         if (FeatureFlags.UseFake(c, "WorkingHours")) s.AddScoped<IWorkingHoursService, FakeWorkingHoursService>();
         else throw FeatureFlags.NotReady("WorkingHours");
+
         if (FeatureFlags.UseFake(c, "MedicalRecord")) s.AddScoped<IMedicalRecordService, FakeMedicalRecordService>();
         else throw FeatureFlags.NotReady("MedicalRecord");
+
         if (FeatureFlags.UseFake(c, "Prescription")) s.AddScoped<IPrescriptionService, FakePrescriptionService>();
         else throw FeatureFlags.NotReady("Prescription");
+
         var configured = c["Storage:UploadsPath"];
         var root = string.IsNullOrWhiteSpace(configured) ? Path.Combine(AppContext.BaseDirectory, "uploads") : configured;
         s.AddSingleton<IFileStorage>(_ => new LocalFileStorage(root));
@@ -63,9 +69,8 @@ public static class ServiceRegistrations
         else throw FeatureFlags.NotReady("Patient");
         if (FeatureFlags.UseFake(c, "Notification")) s.AddScoped<INotificationService, FakeNotificationService>();
         else throw FeatureFlags.NotReady("Notification");
-        // Mohamed replaces the realtime notifier with the SignalR one; Malak replaces the senders with Twilio/SendGrid.
         s.AddScoped<INotificationFactory, NotificationFactory>();
-        s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();   // the SignalR notifier (Web) replaces this one
+        s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();
         s.AddScoped<ISmsSender, LogSmsSender>();
         s.AddScoped<IEmailSender, LogEmailSender>();
         return s;
