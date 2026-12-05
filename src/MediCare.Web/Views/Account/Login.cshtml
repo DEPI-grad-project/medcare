@@ -6,7 +6,7 @@
     <div class="auth-intro">
         <span class="page-eyebrow">WELCOME BACK</span>
         <h1>Sign in to MediCare</h1>
-        <p class="muted">Use a demo account to explore the Patient, Doctor, and Admin experiences while the real Identity integration is being prepared.</p>
+        <p class="muted">@(ViewBag.UsesFakeAccounts ? "Use a temporary development account to explore MediCare." : "Sign in with your MediCare account. Access is based on your approved role.")</p>
     </div>
 
     <div class="card auth-card">
@@ -33,12 +33,25 @@
             <div><span class="page-eyebrow">DEMO ACCESS</span><h2>Test accounts</h2></div>
             <span class="pill">Development only</span>
         </div>
-        <div class="credential-grid">
-            <div><strong>Patient</strong><code>ahmed@example.com</code><code>Patient123!</code></div>
-            <div><strong>Doctor</strong><code>salma@example.com</code><code>Doctor123!</code></div>
-            <div><strong>Admin</strong><code>admin@medicare.test</code><code>Admin123!</code></div>
-            <div><strong>Pending doctor</strong><code>karim@example.com</code><code>Karim123!</code></div>
-        </div>
-        <p class="muted small-note">These credentials and accounts exist only in the temporary in-memory Fake store. The pending doctor account must be approved by the Admin before the doctor can sign in.</p>
+        @if (ViewBag.UsesFakeAccounts == true)
+        {
+            <div class="credential-grid">
+                <div><strong>Patient</strong><code>ahmed@example.com</code><code>Patient123!</code></div>
+                <div><strong>Doctor</strong><code>salma@example.com</code><code>Doctor123!</code></div>
+                <div><strong>Admin</strong><code>admin@medicare.test</code><code>Admin123!</code></div>
+                <div><strong>Pending doctor</strong><code>karim@example.com</code><code>Karim123!</code></div>
+            </div>
+            <p class="muted small-note">These accounts are held in the in-memory Fake store and reset when the app restarts.</p>
+        }
+        else
+        {
+            <div class="credential-grid">
+                <div><strong>Patient</strong><code>ahmed@example.com</code><code>@ViewBag.DemoPassword</code></div>
+                <div><strong>Doctor</strong><code>salma.hassan@medicare.local</code><code>@ViewBag.DemoPassword</code></div>
+                <div><strong>Admin</strong><code>admin@medicare.local</code><code>@ViewBag.DemoPassword</code></div>
+                <div><strong>Pending doctor</strong><code>karim.zaki@medicare.local</code><code>@ViewBag.DemoPassword</code></div>
+            </div>
+            <p class="muted small-note">Database demo users are created only when Database:SeedDemoData is enabled in Development. All seeded users share the password shown above.</p>
+        }
     </div>
 </section>

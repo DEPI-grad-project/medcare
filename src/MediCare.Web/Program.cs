@@ -1,12 +1,14 @@
 using MediCare.Data;
 using MediCare.Data.Repositories;
 using MediCare.Data.Seed;
+using MediCare.Data.Entities;
 using MediCare.Services.Contracts.Accounts;
 using MediCare.Services.Registration;
 using MediCare.Web.Hubs;
 using MediCare.Web.Infrastructure;
 using MediCare.Web.Realtime;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,7 +27,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Features: each owner edits only their own AddXxxFeature method (MediCare.Services/Registration).
 builder.Services
     .AddFakeStore()
-    .AddSharedServices()            // Mohamed (IClinicClock)
+    .AddSharedServices()            // Mohamed + Natalie: one IClinicClock (Cairo time) for every feature
     .AddBookingFeature(config)      // Mohamed
     .AddDoctorsFeature(config)      // Leqaa
     .AddAccountsFeature(config)     // Malak
@@ -39,12 +41,33 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 builder.Services.AddHealthChecks();
 
-// Placeholder authentication until Malak's Identity is merged (feature/identity replaces this block).
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o =>
+// ASP.NET Core Identity. Fake account sign-in remains available behind Features:UseFakeAccount in Development.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    o.LoginPath = "/Account/Login";
-    o.AccessDeniedPath = "/Home/AccessDenied";
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.User.RequireUniqueEmail = true;
+    options.SignIn.RequireConfirmedEmail = false;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    options.Lockout.AllowedForNewUsers = true;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddDefaultTokenProviders();
+// A deactivated patient (security stamp rotated in EfPatientService.SetAccessAsync) loses an existing session within a minute.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Home/AccessDenied";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.SlidingExpiration = true;
 });
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, MediCareClaimsPrincipalFactory>();
 builder.Services.AddAuthorization();
 
 // Errors: one handler logs with the trace id, then /Error renders the friendly page.

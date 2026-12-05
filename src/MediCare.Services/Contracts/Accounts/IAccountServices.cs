@@ -1,5 +1,6 @@
 using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Common;
+using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Contracts.Accounts;
@@ -45,3 +46,4 @@ public interface INotificationFactory
 public interface IRealtimeNotifier { Task PushAsync(string userId, string title, string body, CancellationToken ct = default); }
 public interface ISmsSender { Task SendAsync(string userId, string message, CancellationToken ct = default); }
 public interface IEmailSender { Task SendAsync(string userId, string subject, string body, CancellationToken ct = default); }
+

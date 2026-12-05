@@ -3,11 +3,12 @@ using MediCare.Services.Contracts.Admin;
 using MediCare.Services.Contracts.Booking;
 using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Doctors;
+using MediCare.Services.Accounts;
+using MediCare.Services.Discovery;
 using MediCare.Services.Fakes;
-using MediCare.Services.Implementations.Accounts;
 using MediCare.Services.Implementations.Booking;
 using MediCare.Services.Implementations.Doctors;
-using MediCare.Services.Infrastructure;
+using MediCare.Services.Time;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,13 +23,13 @@ public static class ServiceRegistrations
 
     // Owner: Mohamed. Shared helpers every feature can use.
     public static IServiceCollection AddSharedServices(this IServiceCollection s) =>
-        s.AddSingleton<IClinicClock, ClinicClock>();
+        s.AddClinicClock();   // one ClinicClock (MediCare.Services.Time) for the whole app
 
     // Owner: Mohamed
     public static IServiceCollection AddBookingFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "DoctorDiscovery")) s.AddScoped<IDoctorDiscoveryService, FakeDoctorDiscoveryService>();
-        else throw FeatureFlags.NotReady("DoctorDiscovery");
+        else s.AddScoped<IDoctorDiscoveryService, DoctorDiscoveryService>();   // Natalie: real service (needs IUnitOfWork and IClinicClock)
         s.AddSingleton<IAppointmentFactory, AppointmentFactory>();
         if (FeatureFlags.UseFake(c, "Availability")) s.AddScoped<IAvailabilityService, FakeAvailabilityService>();
         else s.AddScoped<IAvailabilityService, AvailabilityService>();
@@ -64,15 +65,25 @@ public static class ServiceRegistrations
     public static IServiceCollection AddAccountsFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "Account")) s.AddScoped<IAccountService, FakeAccountService>();
-        else throw FeatureFlags.NotReady("Account");
+        else s.AddScoped<IAccountService, IdentityAccountService>();
         if (FeatureFlags.UseFake(c, "Patient")) s.AddScoped<IPatientService, FakePatientService>();
-        else throw FeatureFlags.NotReady("Patient");
+        else s.AddScoped<IPatientService, EfPatientService>();
         if (FeatureFlags.UseFake(c, "Notification")) s.AddScoped<INotificationService, FakeNotificationService>();
-        else throw FeatureFlags.NotReady("Notification");
+        else s.AddScoped<INotificationService, EfNotificationService>();
         s.AddScoped<INotificationFactory, NotificationFactory>();
+        // The SignalR notifier (Web, Mohamed) replaces the realtime one. SMS/email use their real adapters
+        // only when complete credentials are configured; otherwise the development log adapters remain safe.
         s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();
-        s.AddScoped<ISmsSender, LogSmsSender>();
-        s.AddScoped<IEmailSender, LogEmailSender>();
+        var twilioReady = !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AccountSid"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AuthToken"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:Twilio:FromNumber"]);
+        if (twilioReady) s.AddHttpClient<ISmsSender, TwilioSmsSender>();
+        else s.AddScoped<ISmsSender, LogSmsSender>();
+
+        var sendGridReady = !string.IsNullOrWhiteSpace(c["Notifications:SendGrid:ApiKey"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:SendGrid:FromEmail"]);
+        if (sendGridReady) s.AddHttpClient<IEmailSender, SendGridEmailSender>();
+        else s.AddScoped<IEmailSender, LogEmailSender>();
         return s;
     }
 

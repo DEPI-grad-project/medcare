@@ -11,6 +11,10 @@ public class DevController : Controller
     private readonly IWebHostEnvironment _env;
     public DevController(IWebHostEnvironment env) => _env = env;
 
+    // Owner: Natalie. Living reference of every UI kit component. Development only: other environments get a 404.
+    [HttpGet("/dev/ui-kit")]
+    public IActionResult UiKit() => _env.IsDevelopment() ? View() : NotFound();
+
     public IActionResult Role(string? role, string? returnUrl)
     {
         if (!_env.IsDevelopment()) return NotFound();

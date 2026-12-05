@@ -7,7 +7,7 @@
     <div class="auth-intro">
         <span class="page-eyebrow">JOIN MEDICARE</span>
         <h1>Create your account</h1>
-        <p class="muted">This temporary registration stores demo data in memory only. It does not create a production account or save to SQL Server.</p>
+        <p class="muted">@(ViewBag.UsesFakeAccounts ? "Development registration uses temporary in-memory accounts." : "Create a MediCare account. Patient profiles are saved to the database; doctor profiles remain pending until Admin approval.")</p>
     </div>
 
     <div class="card auth-card">
@@ -53,6 +53,10 @@
                 <h3>Patient information</h3>
                 <div class="form-grid">
                     <div class="form-field"><label asp-for="DateOfBirth"></label><input asp-for="DateOfBirth" type="date" /></div>
+                    <div class="form-field">
+                        <label asp-for="Gender"></label>
+                        <select asp-for="Gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select>
+                    </div>
                     <div class="form-field">
                         <label asp-for="BloodType"></label>
                         <select asp-for="BloodType"><option value="">Select blood type</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>

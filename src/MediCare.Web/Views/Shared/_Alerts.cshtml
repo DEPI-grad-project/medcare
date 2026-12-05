@@ -2,9 +2,9 @@
 @using MediCare.Web.Infrastructure
 @if (TempData[AlertExtensions.SuccessKey] is string ok)
 {
-    <div class="alert ok" role="status">@ok</div>
+    <div class="alert ok" role="status" data-ui-toast="ok">@ok</div>
 }
 @if (TempData[AlertExtensions.ErrorKey] is string err)
 {
-    <div class="alert err" role="alert">@err</div>
+    <div class="alert err" role="alert" data-ui-toast="err">@err</div>
 }

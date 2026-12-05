@@ -24,7 +24,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- TestAuthHandler and other web helpers use the ASP.NET Core types directly. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MediCare.Services\MediCare.Services.csproj" />
+    <ProjectReference Include="..\..\src\MediCare.Web\MediCare.Web.csproj" />
   </ItemGroup>
 
 </Project>

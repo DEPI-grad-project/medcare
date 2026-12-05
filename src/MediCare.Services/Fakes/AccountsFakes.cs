@@ -30,7 +30,7 @@ public class FakeAccountService : FakeBase, IAccountService
             var id = _s.NextId++;
             var userId = "pat-user-" + id;
             _s.Patients.Add(new PatientProfileDto(id, userId, r.FullName, r.Email, r.Phone, r.DateOfBirth,
-                r.BloodType, r.Allergies, null, true));
+                r.BloodType, r.Allergies, null, true) { Gender = r.Gender });
             _s.Accounts.Add(new FakeAccountRecord(userId, r.FullName, r.Email, r.Phone, Roles.Patient,
                 FakePasswordHasher.Hash(r.Password), PatientId: id));
             _s.Preferences[userId] = new NotificationPreferenceDto(true, true, true, true);
@@ -130,7 +130,7 @@ public class FakePatientService : FakeBase, IPatientService
         {
             var i = _s.Patients.FindIndex(p => p.Id == patientId);
             if (i < 0) return Fail(ErrorCodes.NotFound);
-            _s.Patients[i] = _s.Patients[i] with { FullName = r.FullName, Phone = r.Phone, DateOfBirth = r.DateOfBirth, BloodType = r.BloodType, Allergies = r.Allergies, MedicalHistory = r.MedicalHistory };
+            _s.Patients[i] = _s.Patients[i] with { FullName = r.FullName, Phone = r.Phone, DateOfBirth = r.DateOfBirth, Gender = r.Gender, BloodType = r.BloodType, Allergies = r.Allergies, MedicalHistory = r.MedicalHistory };
             return Ok();
         }
     }
@@ -170,6 +170,10 @@ public class FakeNotificationService : INotificationService
     {
         try
         {
+            // Reminders respect the Reminder preference, same as the real service.
+            if (r.Type == NotificationType.AppointmentReminder
+                && _s.Preferences.TryGetValue(r.UserId, out var prefs) && !prefs.Reminder)
+                return Task.CompletedTask;
             lock (_s.Lock) _s.Notifications.Add((r.UserId, new NotificationDto(_s.NextId++, r.Type, r.Title, r.Body, r.Link, false, DateTime.UtcNow)));
             _log.LogInformation("Notification for {User}: {Title}", r.UserId, r.Title);
         }

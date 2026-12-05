@@ -8,6 +8,8 @@ public interface IDoctorRepository : IGenericRepository<DoctorProfile>
 {
     Task<(IReadOnlyList<DoctorProfile> Items, int Total)> SearchApprovedAsync(
         string? name, int? specializationId, string? city, int page, int pageSize, CancellationToken ct = default);
+    // Same filters as SearchApprovedAsync but without paging, ordered by name. Used when a result must be filtered by availability first.
+    Task<IReadOnlyList<DoctorProfile>> ListApprovedAsync(string? name, int? specializationId, string? city, int limit, CancellationToken ct = default);
     Task<DoctorProfile?> GetWithDetailsAsync(int id, CancellationToken ct = default);
 }
 
@@ -37,17 +39,40 @@ public class DoctorRepository : GenericRepository<DoctorProfile>, IDoctorReposit
     public async Task<(IReadOnlyList<DoctorProfile> Items, int Total)> SearchApprovedAsync(
         string? name, int? specializationId, string? city, int page, int pageSize, CancellationToken ct = default)
     {
+        var q = ApprovedQuery(name, specializationId, city);
+        var total = await q.CountAsync(ct);
+        var items = await q.OrderBy(d => d.User.FullName).ThenBy(d => d.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return (items, total);
+    }
+
+    public async Task<IReadOnlyList<DoctorProfile>> ListApprovedAsync(
+        string? name, int? specializationId, string? city, int limit, CancellationToken ct = default) =>
+        await ApprovedQuery(name, specializationId, city).OrderBy(d => d.User.FullName).ThenBy(d => d.Id).Take(limit).ToListAsync(ct);
+
+    // Approved doctors only. Name and city match any part of the text, ignoring case (LIKE is case-insensitive on SQL Server's
+    // default collation and on SQLite for ASCII). Wildcard characters typed by the user are matched literally.
+    private IQueryable<DoctorProfile> ApprovedQuery(string? name, int? specializationId, string? city)
+    {
         var q = Db.DoctorProfiles.AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.DoctorSpecializations).ThenInclude(x => x.Specialization)
             .Where(d => d.Status == DoctorStatus.Approved);
-        if (!string.IsNullOrWhiteSpace(name)) q = q.Where(d => d.User.FullName.Contains(name));
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var pattern = LikeContains(name);
+            q = q.Where(d => EF.Functions.Like(d.User.FullName, pattern, "\\"));
+        }
         if (specializationId is int sid) q = q.Where(d => d.DoctorSpecializations.Any(x => x.SpecializationId == sid));
-        if (!string.IsNullOrWhiteSpace(city)) q = q.Where(d => d.City == city);
-        var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(d => d.User.FullName).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return (items, total);
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var pattern = LikeContains(city);
+            q = q.Where(d => EF.Functions.Like(d.City, pattern, "\\"));
+        }
+        return q;
     }
+
+    private static string LikeContains(string text) =>
+        "%" + text.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[") + "%";
 
     public Task<DoctorProfile?> GetWithDetailsAsync(int id, CancellationToken ct = default) =>
         Db.DoctorProfiles.AsNoTracking()
