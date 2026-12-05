@@ -53,3 +53,17 @@ Rules worth knowing:
 - `Appointments` has a filtered unique index on (DoctorId, StartUtc) for Status IN (0 Pending, 1 Confirmed, 4 Completed), which blocks double booking.
 - Appointments, medical records and payments use Restrict deletes (history never disappears with a doctor or patient).
 - All money columns are `decimal(18,2)`.
+
+## Testing against a real SQL Server
+
+`tests/MediCare.Tests/Admin/AdminQueryTests.cs` runs the real admin services (reports, specializations, clinic settings,
+admin appointment list and cancel) over the seeded demo data. They always run on in-memory SQLite. To also run them on
+SQL Server, each on a new database built by the real `InitialCreate` migration and dropped afterwards, set
+`MEDICARE_TEST_SQLSERVER` to a connection string without a database name:
+
+```bash
+docker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Dev_Passw0rd!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+MEDICARE_TEST_SQLSERVER='Server=localhost,1433;User Id=sa;Password=Dev_Passw0rd!;TrustServerCertificate=True' dotnet test
+```
+
+(`Dev_Passw0rd!` is a throwaway local password for the container, not a project secret.)

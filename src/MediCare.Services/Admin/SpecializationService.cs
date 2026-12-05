@@ -24,8 +24,10 @@ public class SpecializationService : ISpecializationService
         if (AdminRules.ValidateSpecializationName(name) is { } bad) return ServiceResult<int>.Fail(bad.ErrorCode!, bad.Message);
         var clean = name.Trim();
         var repo = _uow.Repository<Specialization>();
-        // SQL Server's default collation is case-insensitive, so this matches the unique index on Name.
-        if (await repo.Query().AnyAsync(s => s.Name == clean, ct))
+        // Case-insensitive on purpose ("cardiology" = "Cardiology"). Written with ToLower so it does not depend on the
+        // database collation: SQL Server's default is case-insensitive, SQLite (tests) is not.
+        var lower = clean.ToLowerInvariant();
+        if (await repo.Query().AnyAsync(s => s.Name.ToLower() == lower, ct))
             return ServiceResult<int>.Fail(ErrorCodes.Invalid, $"{clean} already exists.");
 
         var entity = new Specialization { Name = clean };
