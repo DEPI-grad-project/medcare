@@ -19,11 +19,13 @@ public class AdminAppointmentService : IAdminAppointmentService
     private readonly IPatientService _patients;
     private readonly IDoctorProfileService _doctors;
     private readonly INotificationService _notifications;
+    private readonly IClinicClock _clock;
     private readonly ILogger<AdminAppointmentService> _log;
 
     public AdminAppointmentService(IAppointmentService appointments, IPatientService patients, IDoctorProfileService doctors,
-        INotificationService notifications, ILogger<AdminAppointmentService> log)
+        INotificationService notifications, IClinicClock clock, ILogger<AdminAppointmentService> log)
     {
+        _clock = clock;
         _appointments = appointments;
         _patients = patients;
         _doctors = doctors;
@@ -68,7 +70,8 @@ public class AdminAppointmentService : IAdminAppointmentService
 
         _log.LogInformation("Admin {AdminUserId} {AdminAction} appointment {AppointmentId}", adminUserId, "Cancel", appointmentId);
 
-        var when = appt.StartUtc.ToString("ddd d MMM, HH:mm") + " UTC";
+        // Users always read clinic (Cairo) time, never UTC.
+        var when = _clock.ToClinicTime(appt.StartUtc).ToString("ddd d MMM, HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " (Cairo time)";
         var patient = await _patients.GetProfileAsync(appt.PatientId, ct);
         if (patient.Data is not null)
             await _notifications.PublishAsync(new NotificationRequest(patient.Data.UserId, NotificationType.AppointmentCancelled,

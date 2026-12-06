@@ -3,6 +3,7 @@ using MediCare.Services.AdminManagement;
 using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Dtos;
 using MediCare.Services.Fakes;
+using MediCare.Services.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MediCare.Tests.Admin;
@@ -15,7 +16,7 @@ public class AdminPeopleServiceTests
     private FakeNotificationService Notifications() => new(_store, NullLogger<FakeNotificationService>.Instance);
     private FakeAppointmentService Appointments() => new(_store, new FakeAvailabilityService(_store));
     private AdminAppointmentService AdminAppointments() => new(Appointments(), new FakePatientService(_store), new FakeDoctorProfileService(_store),
-        Notifications(), NullLogger<AdminAppointmentService>.Instance);
+        Notifications(), new ClinicClock(), NullLogger<AdminAppointmentService>.Instance);
 
     [Theory]
     [InlineData("hend", 12)]

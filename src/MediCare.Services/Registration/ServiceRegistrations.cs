@@ -7,6 +7,7 @@ using MediCare.Services.Contracts.Doctors;
 using MediCare.Services.Discovery;
 using MediCare.Services.Fakes;
 using MediCare.Services.Implementations.Booking;
+using MediCare.Services.Implementations.Doctors;
 using MediCare.Services.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,14 +45,20 @@ public static class ServiceRegistrations
     // Owner: Leqaa
     public static IServiceCollection AddDoctorsFeature(this IServiceCollection s, IConfiguration c)
     {
-        if (FeatureFlags.UseFake(c, "DoctorProfile")) s.AddScoped<IDoctorProfileService, FakeDoctorProfileService>();
-        else throw FeatureFlags.NotReady("DoctorProfile");
+        if (FeatureFlags.UseFake(c, "DoctorProfile"))
+            s.AddScoped<IDoctorProfileService, FakeDoctorProfileService>();
+        else
+            s.AddScoped<IDoctorProfileService, DoctorProfileService>();
+
         if (FeatureFlags.UseFake(c, "WorkingHours")) s.AddScoped<IWorkingHoursService, FakeWorkingHoursService>();
         else throw FeatureFlags.NotReady("WorkingHours");
+
         if (FeatureFlags.UseFake(c, "MedicalRecord")) s.AddScoped<IMedicalRecordService, FakeMedicalRecordService>();
         else throw FeatureFlags.NotReady("MedicalRecord");
+
         if (FeatureFlags.UseFake(c, "Prescription")) s.AddScoped<IPrescriptionService, FakePrescriptionService>();
         else throw FeatureFlags.NotReady("Prescription");
+
         var configured = c["Storage:UploadsPath"];
         var root = string.IsNullOrWhiteSpace(configured) ? Path.Combine(AppContext.BaseDirectory, "uploads") : configured;
         s.AddSingleton<IFileStorage>(_ => new LocalFileStorage(root));

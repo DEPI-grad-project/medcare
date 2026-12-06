@@ -191,8 +191,10 @@ public class AppointmentService : IAppointmentService
         TransitionAsync(appointmentId, _ => true, AppointmentStatus.Completed, null, null, false, false, ct);
 
     public Task<ServiceResult> AdminCancelAsync(int appointmentId, string? reason, CancellationToken ct = default) =>
+        // No notification here: AdminAppointmentService (the only caller) notifies the patient and the doctor with the reason,
+        // so sending here too gave each of them two "Appointment cancelled" messages.
         TransitionAsync(appointmentId, _ => true, AppointmentStatus.Cancelled, string.IsNullOrWhiteSpace(reason) ? "Cancelled by the clinic" : reason,
-            NotificationType.AppointmentCancelled, true, true, ct);
+            null, false, false, ct);
 
     // ---------- queries ----------
     public async Task<ServiceResult<AppointmentDto>> GetByIdAsync(int appointmentId, CancellationToken ct = default)

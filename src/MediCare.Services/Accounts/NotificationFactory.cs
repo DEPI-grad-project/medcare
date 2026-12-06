@@ -14,6 +14,7 @@ public sealed class NotificationFactory : INotificationFactory
         var title = type switch
         {
             NotificationType.AppointmentBooked => "Appointment request received",
+            NotificationType.AppointmentRescheduled => "Appointment rescheduled",
             NotificationType.AppointmentConfirmed => "Appointment confirmed",
             NotificationType.AppointmentRejected => "Appointment rejected",
             NotificationType.AppointmentCancelled => "Appointment cancelled",
