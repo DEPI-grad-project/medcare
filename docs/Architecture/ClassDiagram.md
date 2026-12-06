@@ -242,5 +242,5 @@ Real implementations: `IdentityAccountService`, `EfPatientService`, `EfNotificat
 `TwilioSmsSender`, `SendGridEmailSender` (Accounts); `DoctorDiscoveryService` (Discovery); `AvailabilityService`,
 `AppointmentService`, `AppointmentFactory` (Booking); `DoctorProfileService` (Doctors); `SpecializationService`,
 `ClinicSettingsService`, `ReportService`, `AdminService`, `ReportExporter` (Admin); `AdminDoctorService`,
-`AdminPatientService`, `AdminAppointmentService` (AdminManagement); `ClinicClock` (Time). Still Fake only:
+`AdminPatientService`, `AdminAppointmentService` (AdminManagement); `ClinicClock` (Infrastructure). Still Fake only:
 `IWorkingHoursService`, `IMedicalRecordService`, `IPrescriptionService`, `IFileStorage`.
