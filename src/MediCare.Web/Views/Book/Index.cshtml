@@ -14,7 +14,7 @@
 
 <div class="card cal-card">
     <p class="muted">Free times are outlined. Booked times are greyed out so double booking is not possible.</p>
-    <div id="calendar" data-slots-url="@Model.SlotsUrl" data-slot="00:@d.SlotMinutes:00"></div>
+    <div id="calendar" data-slots-url="@Model.SlotsUrl" data-slot="00:@d.SlotMinutes:00" data-prefill-start="@Model.PrefillStartUtc" data-prefill-when="@Model.PrefillWhen"></div>
 </div>
 
 <dialog id="confirm-dialog" aria-labelledby="dlg-title">

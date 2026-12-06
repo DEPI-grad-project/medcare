@@ -24,5 +24,11 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   calendar.render();
 
+  if (el.dataset.prefillStart) {
+    document.getElementById('dlg-start').value = el.dataset.prefillStart;
+    document.getElementById('dlg-when').textContent = el.dataset.prefillWhen || el.dataset.prefillStart;
+    dlg.showModal();
+  }
+
   dlg.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
 });

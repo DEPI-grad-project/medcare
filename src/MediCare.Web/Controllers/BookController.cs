@@ -25,11 +25,18 @@ public class BookController : Controller
     }
 
     [HttpGet("Book/{doctorId:int}")]
-    public async Task<IActionResult> Index(int doctorId, CancellationToken ct)
+    public async Task<IActionResult> Index(int doctorId, string? startUtc, CancellationToken ct)
     {
         var doctor = await _discovery.GetProfileAsync(doctorId, ct);
         if (!doctor.Success) return NotFound();
-        return View(new BookViewModel(doctor.Data!, Url.Content($"~/api/doctors/{doctorId}/slots"), null));
+        string? prefillUtc = null;
+        string? prefillWhen = null;
+        if (TimeParsing.TryUtc(startUtc, out var parsedUtc) && parsedUtc > _clock.UtcNow)
+        {
+            prefillUtc = parsedUtc.ToString("O", CultureInfo.InvariantCulture);
+            prefillWhen = _clock.ToClinicTime(parsedUtc).ToString("dddd d MMMM, HH:mm", CultureInfo.InvariantCulture);
+        }
+        return View(new BookViewModel(doctor.Data!, Url.Content($"~/api/doctors/{doctorId}/slots"), null, prefillUtc, prefillWhen));
     }
 
     [HttpPost("Book/Create")]

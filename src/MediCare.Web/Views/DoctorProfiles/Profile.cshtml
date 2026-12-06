@@ -6,7 +6,7 @@
 @{
     ViewData["Title"] = Model.Doctor?.Name ?? "Doctor profile";
     var retryUrl = Context.Request.Path + Context.Request.QueryString;
-    var bookUrl = Model.Doctor is null ? "/" : $"/Appointments/Book?doctorId={Model.Doctor.Id}";
+    var bookUrl = Model.Doctor is null ? "/" : $"/Book/{Model.Doctor.Id}";
 }
 
 <div class="profile-top">
@@ -119,7 +119,7 @@ else
                                     @foreach (var slotUtc in day.OpenSlotsUtc)
                                     {
                                         var local = Clock.ToClinicTime(slotUtc);
-                                        var slotUrl = $"{bookUrl}&startUtc={Uri.EscapeDataString(slotUtc.ToString("O", CultureInfo.InvariantCulture))}";
+                                        var slotUrl = $"{bookUrl}?startUtc={Uri.EscapeDataString(slotUtc.ToString("O", CultureInfo.InvariantCulture))}";
                                         if (User.IsInRole(Roles.Doctor) || User.IsInRole(Roles.Admin))
                                         {
                                             <span class="slot-chip slot-chip--static">@local.ToString("HH:mm", CultureInfo.InvariantCulture)</span>

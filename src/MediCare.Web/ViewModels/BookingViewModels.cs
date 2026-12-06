@@ -4,7 +4,7 @@ using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Web.ViewModels;
 
-public record BookViewModel(DoctorDetailsDto Doctor, string SlotsUrl, int? RescheduleId);
+public record BookViewModel(DoctorDetailsDto Doctor, string SlotsUrl, int? RescheduleId, string? PrefillStartUtc = null, string? PrefillWhen = null);
 
 public class BookInput
 {
