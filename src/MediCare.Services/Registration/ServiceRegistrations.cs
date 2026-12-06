@@ -1,10 +1,11 @@
+using MediCare.Services.Accounts;
 using MediCare.Services.Contracts.Accounts;
 using MediCare.Services.Contracts.Admin;
 using MediCare.Services.Contracts.Booking;
 using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Doctors;
+using MediCare.Services.Discovery;
 using MediCare.Services.Fakes;
-using MediCare.Services.Implementations.Accounts;
 using MediCare.Services.Implementations.Booking;
 using MediCare.Services.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -23,17 +24,20 @@ public static class ServiceRegistrations
     public static IServiceCollection AddSharedServices(this IServiceCollection s) =>
         s.AddSingleton<IClinicClock, ClinicClock>();
 
-    // Owner: Mohamed
+    // Owner: Mohamed + Natalie
     public static IServiceCollection AddBookingFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "DoctorDiscovery")) s.AddScoped<IDoctorDiscoveryService, FakeDoctorDiscoveryService>();
-        else throw FeatureFlags.NotReady("DoctorDiscovery");
+        else s.AddScoped<IDoctorDiscoveryService, DoctorDiscoveryService>();
+
         s.AddSingleton<IAppointmentFactory, AppointmentFactory>();
-        // Switch Availability and Appointment together: the real ones need the database (and the Migration).
+
         if (FeatureFlags.UseFake(c, "Availability")) s.AddScoped<IAvailabilityService, FakeAvailabilityService>();
         else s.AddScoped<IAvailabilityService, AvailabilityService>();
+
         if (FeatureFlags.UseFake(c, "Appointment")) s.AddScoped<IAppointmentService, FakeAppointmentService>();
         else s.AddScoped<IAppointmentService, AppointmentService>();
+
         return s;
     }
 
@@ -58,20 +62,32 @@ public static class ServiceRegistrations
     public static IServiceCollection AddAccountsFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "Account")) s.AddScoped<IAccountService, FakeAccountService>();
-        else throw FeatureFlags.NotReady("Account");
+        else s.AddScoped<IAccountService, IdentityAccountService>();
+
         if (FeatureFlags.UseFake(c, "Patient")) s.AddScoped<IPatientService, FakePatientService>();
-        else throw FeatureFlags.NotReady("Patient");
+        else s.AddScoped<IPatientService, EfPatientService>();
+
         if (FeatureFlags.UseFake(c, "Notification")) s.AddScoped<INotificationService, FakeNotificationService>();
-        else throw FeatureFlags.NotReady("Notification");
-        // Mohamed replaces the realtime notifier with the SignalR one; Malak replaces the senders with Twilio/SendGrid.
-        s.AddScoped<INotificationFactory, NotificationFactory>();
-        s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();   // the SignalR notifier (Web) replaces this one
-        s.AddScoped<ISmsSender, LogSmsSender>();
-        s.AddScoped<IEmailSender, LogEmailSender>();
+        else s.AddScoped<INotificationService, EfNotificationService>();
+
+        s.AddScoped<INotificationFactory, MediCare.Services.Accounts.NotificationFactory>();
+        s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();
+
+        var twilioReady = !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AccountSid"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AuthToken"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:Twilio:FromNumber"]);
+        if (twilioReady) s.AddHttpClient<ISmsSender, TwilioSmsSender>();
+        else s.AddScoped<ISmsSender, LogSmsSender>();
+
+        var sendGridReady = !string.IsNullOrWhiteSpace(c["Notifications:SendGrid:ApiKey"])
+            && !string.IsNullOrWhiteSpace(c["Notifications:SendGrid:FromEmail"]);
+        if (sendGridReady) s.AddHttpClient<IEmailSender, SendGridEmailSender>();
+        else s.AddScoped<IEmailSender, LogEmailSender>();
+
         return s;
     }
 
-    // Owner: Natalie
+    // Owner: Natalie + Ashraf
     public static IServiceCollection AddAdminFeature(this IServiceCollection s, IConfiguration c)
     {
         if (FeatureFlags.UseFake(c, "Specialization")) s.AddScoped<ISpecializationService, FakeSpecializationService>();

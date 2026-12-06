@@ -1,4 +1,5 @@
 using MediCare.Data;
+using MediCare.Data.Entities;
 using MediCare.Data.Repositories;
 using MediCare.Data.Seed;
 using MediCare.Services.Contracts.Accounts;
@@ -6,6 +7,7 @@ using MediCare.Services.Registration;
 using MediCare.Web.Hubs;
 using MediCare.Web.Infrastructure;
 using MediCare.Web.Realtime;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -18,7 +20,7 @@ builder.Host.UseSerilog((ctx, services, lc) => lc
     .ReadFrom.Services(services)
     .Enrich.FromLogContext());
 
-// Data layer. The DbContext is only touched once a real service uses it, so the app runs without a database in v1.
+// Data layer.
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(config.GetConnectionString("Default")));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -26,7 +28,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services
     .AddFakeStore()
     .AddSharedServices()            // Mohamed (IClinicClock)
-    .AddBookingFeature(config)      // Mohamed
+    .AddBookingFeature(config)      // Mohamed + Natalie
     .AddDoctorsFeature(config)      // Leqaa
     .AddAccountsFeature(config)     // Malak
     .AddAdminFeature(config)        // Natalie
@@ -39,12 +41,33 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 builder.Services.AddHealthChecks();
 
-// Placeholder authentication until Malak's Identity is merged (feature/identity replaces this block).
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o =>
+// ASP.NET Core Identity (Malak / Natalie).
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    o.LoginPath = "/Account/Login";
-    o.AccessDeniedPath = "/Home/AccessDenied";
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.User.RequireUniqueEmail = true;
+    options.SignIn.RequireConfirmedEmail = false;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    options.Lockout.AllowedForNewUsers = true;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddDefaultTokenProviders();
+
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Home/AccessDenied";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.SlidingExpiration = true;
 });
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, MediCareClaimsPrincipalFactory>();
 builder.Services.AddAuthorization();
 
 // Errors: one handler logs with the trace id, then /Error renders the friendly page.
@@ -52,26 +75,23 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
-// Development keeps the detailed exception page unless Errors:FriendlyInDevelopment is true (to test the Error page).
 if (!app.Environment.IsDevelopment() || config.GetValue<bool>("Errors:FriendlyInDevelopment"))
     app.UseExceptionHandler("/Error");
 if (!app.Environment.IsDevelopment()) app.UseHsts();
-app.UseStatusCodePagesWithReExecute("/Error/{0}");   // 404, 403 and other empty error responses
+app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-app.UseSerilogRequestLogging();   // one line per request: method, path, status, elapsed
+app.UseSerilogRequestLogging();
 app.UseRouting();
 app.UseAuthentication();
-if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();   // role switcher, development only
+if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapHub<NotificationHub>("/hubs/notifications");
-app.MapHealthChecks("/health");   // Healthy / Unhealthy only, no details
+app.MapHealthChecks("/health");
 
-// Optional: create/migrate the database and seed reference data (Database:MigrateOnStart = true).
-// Database:SeedDemoData = true also seeds the demo users, doctors, patients and 12 months of appointments (dev only).
 if (config.GetValue<bool>("Database:MigrateOnStart"))
 {
     using var scope = app.Services.CreateScope();

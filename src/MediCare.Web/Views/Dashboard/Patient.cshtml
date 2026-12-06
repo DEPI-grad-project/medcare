@@ -3,7 +3,7 @@
     ViewData["Title"] = "Patient Dashboard";
 }
 <div class="dashboard-header">
-    <div><span class="page-eyebrow">PATIENT PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your temporary patient dashboard and demo health profile.</p></div>
+    <div><span class="page-eyebrow">PATIENT PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your patient dashboard and health profile.</p></div>
     <span class="pill status-active">Patient account · Active</span>
 </div>
 <div class="stat-grid stat-grid-three">
@@ -13,7 +13,7 @@
 </div>
 <div class="dashboard-grid">
     <section class="card">
-        <div class="section-heading"><div><span class="page-eyebrow">YOUR INFORMATION</span><h2>Patient profile</h2></div><span class="pill">Demo data</span></div>
+        <div class="section-heading"><div><span class="page-eyebrow">YOUR INFORMATION</span><h2>Patient profile</h2></div><a class="btn btn-quiet btn-small" asp-controller="PatientProfile" asp-action="Index">Edit profile</a></div>
         <div class="profile-facts">
             <div><span>Full name</span><strong>@Model.Profile.FullName</strong></div>
             <div><span>Email</span><strong>@Model.Profile.Email</strong></div>
@@ -41,4 +41,4 @@
         }
     </section>
 </div>
-<div class="notice">This dashboard is temporary. The profile, appointments, and notification count come from Fake services and are reset when the app restarts.</div>
+<div class="notice">Your personal and health profile is stored in the database when the real Patient feature is enabled. Appointment data may still be supplied by the development Fake until the Booking feature is integrated.</div>

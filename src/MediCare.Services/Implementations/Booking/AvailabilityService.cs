@@ -56,6 +56,14 @@ public class AvailabilityService : IAvailabilityService
         return ServiceResult<IReadOnlyList<SlotDto>>.Ok(slots);
     }
 
+    public async Task<IReadOnlyList<SlotDto>> GetSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default)
+    {
+        var fromUtc = _clock.ToUtc(date, TimeSpan.Zero);
+        var toUtc = _clock.ToUtc(date.AddDays(1), TimeSpan.Zero);
+        var result = await GetSlotsAsync(doctorId, fromUtc, toUtc, ct);
+        return result.Success && result.Data is not null ? result.Data : Array.Empty<SlotDto>();
+    }
+
     public async Task<bool> IsSlotFreeAsync(int doctorId, DateTime startUtc, CancellationToken ct = default)
     {
         var r = await GetSlotsAsync(doctorId, startUtc, startUtc.AddMinutes(1), ct);

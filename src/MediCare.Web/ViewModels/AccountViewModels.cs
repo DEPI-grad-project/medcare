@@ -44,6 +44,10 @@ public class SignUpViewModel
     [Display(Name = "Date of birth")]
     public DateOnly? DateOfBirth { get; set; }
 
+    [StringLength(30)]
+    [Display(Name = "Gender")]
+    public string? Gender { get; set; }
+
     [Display(Name = "Blood type")]
     public string? BloodType { get; set; }
 
@@ -60,11 +64,5 @@ public class SignUpViewModel
     [Display(Name = "Medical license number")]
     public string? LicenseNumber { get; set; }
 }
-
-public record DoctorProfilePageViewModel(
-    MediCare.Services.Contracts.Dtos.DoctorDetailsDto Doctor,
-    string? Email,
-    string? Phone,
-    string? LicenseNumber);
 
 public record PendingRegistrationViewModel(string FullName, string Email);

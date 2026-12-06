@@ -1,5 +1,5 @@
-using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Common;
+using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Contracts.Accounts;
@@ -34,14 +34,15 @@ public interface INotificationService
     Task SetPreferencesAsync(string userId, NotificationPreferenceDto preferences, CancellationToken ct = default);
 }
 
-// Builds the notification content for each event type (Factory pattern). Every feature publishes through it.
+// Defined here by Malak, implemented by the SignalR hub (Mohamed).
+public interface IRealtimeNotifier { Task PushAsync(string userId, string title, string body, CancellationToken ct = default); }
+public interface ISmsSender { Task SendAsync(string userId, string message, CancellationToken ct = default); }
+public interface IEmailSender { Task SendAsync(string userId, string subject, string body, CancellationToken ct = default); }
+
+
+/// <summary>Creates notification payloads from appointment and prescription events.</summary>
 public interface INotificationFactory
 {
     NotificationRequest ForAppointment(NotificationType type, AppointmentDto appointment, string recipientUserId);
     NotificationRequest ForPrescription(PrescriptionDto prescription, string recipientUserId);
 }
-
-// Defined here by Malak, implemented by the SignalR hub (Mohamed).
-public interface IRealtimeNotifier { Task PushAsync(string userId, string title, string body, CancellationToken ct = default); }
-public interface ISmsSender { Task SendAsync(string userId, string message, CancellationToken ct = default); }
-public interface IEmailSender { Task SendAsync(string userId, string subject, string body, CancellationToken ct = default); }

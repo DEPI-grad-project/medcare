@@ -55,6 +55,14 @@ public class FakeAvailabilityService : IAvailabilityService
         return Task.FromResult(ServiceResult<IReadOnlyList<SlotDto>>.Ok(list));
     }
 
+    public async Task<IReadOnlyList<SlotDto>> GetSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default)
+    {
+        var fromUtc = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var toUtc = fromUtc.AddDays(1);
+        var r = await GetSlotsAsync(doctorId, fromUtc, toUtc, ct);
+        return r.Success && r.Data is not null ? r.Data : Array.Empty<SlotDto>();
+    }
+
     public async Task<bool> IsSlotFreeAsync(int doctorId, DateTime startUtc, CancellationToken ct = default)
     {
         var r = await GetSlotsAsync(doctorId, startUtc, startUtc.AddMinutes(1), ct);
@@ -110,7 +118,7 @@ public class FakeAppointmentService : FakeBase, IAppointmentService
     public async Task<ServiceResult> AdminCancelAsync(int appointmentId, string? reason, CancellationToken ct = default)
     {
         var r = await SetStatus(appointmentId, AppointmentStatus.Cancelled, a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed);
-        if (r.Success) lock (_s.Lock) _s.CancelReasons[appointmentId] = reason;   // the real service saves it in Appointments.CancelReason
+        if (r.Success) lock (_s.Lock) _s.CancelReasons[appointmentId] = reason;
         return r;
     }
 

@@ -32,6 +32,9 @@ public class DevRoleMiddleware
 
     public Task InvokeAsync(HttpContext ctx)
     {
+        // A real Identity session always wins over stale development role-switcher cookies.
+        if (ctx.User.Identity?.IsAuthenticated == true) return _next(ctx);
+
         if (ctx.Request.Cookies.TryGetValue(DevRole.UserCookieName, out var userId) && !string.IsNullOrWhiteSpace(userId))
         {
             var account = _store.Accounts.FirstOrDefault(a => a.UserId == userId);

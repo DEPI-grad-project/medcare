@@ -1,0 +1,51 @@
+@model NotificationInboxViewModel
+@using MediCare.Data.Enums
+@{
+    ViewData["Title"] = "Notifications";
+}
+<section class="page-header">
+    <div><span class="page-eyebrow">YOUR INBOX</span><h1>Notifications</h1><p class="muted">Review updates and mark messages as read.</p></div>
+    <a class="btn btn-quiet" asp-action="Preferences">Notification preferences</a>
+</section>
+<div class="card">
+    <form method="get" asp-action="Index" class="form-grid">
+        <div class="form-field"><label for="type">Type</label><select id="type" name="type"><option value="">All types</option>@foreach (var value in Enum.GetValues<NotificationType>()) { <option value="@value" selected="@(Model.Type == value)">@value</option> }</select></div>
+        <label class="check-line"><input type="checkbox" name="unreadOnly" value="true" checked="@Model.UnreadOnly" /> Unread only</label>
+        <div class="form-field"><button class="btn" type="submit">Apply filters</button></div>
+    </form>
+    <div class="section-heading"><div><h2>@Model.Page.Total notification(s)</h2></div>
+        <form asp-action="MarkAllRead" method="post"><input type="hidden" name="type" value="@Model.Type" /><input type="hidden" name="unreadOnly" value="@Model.UnreadOnly" /><button type="submit" class="btn btn-quiet">Mark all as read</button></form>
+    </div>
+    @if (Model.Page.Items.Count == 0)
+    {
+        <p class="muted">There are no notifications matching these filters.</p>
+    }
+    else
+    {
+        <div class="table-wrap"><table><thead><tr><th>Message</th><th>Type</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
+        @foreach (var item in Model.Page.Items)
+        {
+            <tr>
+                <td><strong>@item.Title</strong><small>@item.Body</small></td>
+                <td>@item.Type</td>
+                <td>@MediCare.Services.Accounts.ClinicTime.Format(item.CreatedAtUtc, "dd MMM yyyy HH:mm")</td>
+                <td>@(item.IsRead ? "Read" : "Unread")</td>
+                <td>
+                    @if (!item.IsRead)
+                    {
+                        <form asp-action="MarkRead" method="post"><input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="type" value="@Model.Type" /><input type="hidden" name="unreadOnly" value="@Model.UnreadOnly" /><input type="hidden" name="page" value="@Model.Page.Page" /><button class="btn btn-small" type="submit">Mark read</button></form>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Link)) { <a href="@item.Link">Open</a> }
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+        <div class="section-heading">
+            <span class="muted">Page @Model.Page.Page of @Math.Max(1, (int)Math.Ceiling(Model.Page.Total / (double)Model.Page.PageSize))</span>
+            <div class="button-row">
+                @if (Model.Page.Page > 1) { <a class="btn btn-quiet btn-small" asp-action="Index" asp-route-type="@Model.Type" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-page="@(Model.Page.Page - 1)">Previous</a> }
+                @if (Model.Page.Page * Model.Page.PageSize < Model.Page.Total) { <a class="btn btn-quiet btn-small" asp-action="Index" asp-route-type="@Model.Type" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-page="@(Model.Page.Page + 1)">Next</a> }
+            </div>
+        </div>
+    }
+</div>

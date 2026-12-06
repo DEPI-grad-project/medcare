@@ -1,0 +1,11 @@
+@model NotificationPreferencesEditViewModel
+@{
+    ViewData["Title"] = "Notification Preferences";
+}
+<section class="page-header">
+    <div><span class="page-eyebrow">SETTINGS</span><h1>Notification preferences</h1><p class="muted">Choose how MediCare should notify you.</p></div>
+    <a class="btn btn-quiet" asp-action="Index">Back to inbox</a>
+</section>
+<div class="card auth-card">
+    <partial name="_PreferencesForm" model="Model" />
+</div>

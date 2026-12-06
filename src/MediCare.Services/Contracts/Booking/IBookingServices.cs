@@ -4,7 +4,7 @@ using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Services.Contracts.Booking;
 
-// Owner: Mohamed
+// Owner: Mohamed + Natalie
 public interface IDoctorDiscoveryService
 {
     Task<ServiceResult<PagedResult<DoctorCardDto>>> SearchAsync(DoctorFilter filter, CancellationToken ct = default);   // approved doctors only
@@ -15,6 +15,8 @@ public interface IAvailabilityService
 {
     // Range based because FullCalendar asks for a visible period (week/day), not a single date.
     Task<ServiceResult<IReadOnlyList<SlotDto>>> GetSlotsAsync(int doctorId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
+    // Single-date overload used by DoctorDiscoveryService and DoctorProfilesController (Natalie).
+    Task<IReadOnlyList<SlotDto>> GetSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default);
     Task<bool> IsSlotFreeAsync(int doctorId, DateTime startUtc, CancellationToken ct = default);
 }
 

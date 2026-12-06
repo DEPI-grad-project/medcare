@@ -1,5 +1,9 @@
 @inject IWebHostEnvironment Env
-@if (Env.IsDevelopment())
+@{
+    var authType = User.Identity?.AuthenticationType ?? string.Empty;
+    var isDevIdentity = authType.StartsWith("Dev", StringComparison.OrdinalIgnoreCase);
+}
+@if (Env.IsDevelopment() && (User.Identity?.IsAuthenticated != true || isDevIdentity))
 {
     var back = Context.Request.Path + Context.Request.QueryString;
     <span class="dev" title="Development only">
@@ -7,6 +11,7 @@
         <a href="/Dev/Role?role=Patient&returnUrl=@Uri.EscapeDataString(back)">Patient</a> ·
         <a href="/Dev/Role?role=Doctor&returnUrl=@Uri.EscapeDataString(back)">Doctor</a> ·
         <a href="/Dev/Role?role=Admin&returnUrl=@Uri.EscapeDataString(back)">Admin</a> ·
-        <a href="/Dev/Role?role=None&returnUrl=@Uri.EscapeDataString(back)">None</a>
+        <a href="/Dev/Role?role=None&returnUrl=@Uri.EscapeDataString(back)">None</a> ·
+        <a href="/dev/ui-kit">UI kit</a>
     </span>
 }

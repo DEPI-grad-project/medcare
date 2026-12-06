@@ -77,7 +77,7 @@ public class FakeReportService : FakeBase, IReportService
 
     public Task<DemographicsDto> DemographicsAsync(CancellationToken ct = default) =>
         Task.FromResult(ReportMath.Demographics(
-            _s.Patients.Select(p => new ReportMath.PersonRow(_s.PatientGenders.GetValueOrDefault(p.Id), p.DateOfBirth)),
+            _s.Patients.Select(p => new ReportMath.PersonRow(p.Gender, p.DateOfBirth)),
             DateOnly.FromDateTime(DateTime.UtcNow)));
 
     public Task<RevenueReportDto> RevenueAsync(int year, CancellationToken ct = default) =>
