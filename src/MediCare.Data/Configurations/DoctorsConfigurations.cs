@@ -17,6 +17,7 @@ public class DoctorProfileConfiguration : IEntityTypeConfiguration<DoctorProfile
         b.Property(d => d.Hospital).HasMaxLength(150);
         b.Property(d => d.Bio).HasMaxLength(2000);
         b.Property(d => d.ProfileImagePath).HasMaxLength(300);
+        b.Property(d => d.LicenseNumber).HasMaxLength(50);      // IdentityAccountService checks 50 on sign-up
         b.HasIndex(d => new { d.Status, d.City });
     }
 }
@@ -85,6 +86,7 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
     {
         b.HasKey(p => p.Id);
         b.Property(p => p.Number).HasMaxLength(20).IsRequired();
+        b.Property(p => p.Notes).HasMaxLength(2000);
         b.HasIndex(p => p.Number).IsUnique();
         b.HasOne(p => p.MedicalRecord).WithOne(r => r.Prescription).HasForeignKey<Prescription>(p => p.MedicalRecordId).OnDelete(DeleteBehavior.Cascade);
     }
