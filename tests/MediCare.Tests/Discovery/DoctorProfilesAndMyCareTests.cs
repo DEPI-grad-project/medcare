@@ -3,6 +3,7 @@ using MediCare.Data.Enums;
 using MediCare.Services.Contracts.Accounts;
 using MediCare.Services.Contracts.Booking;
 using MediCare.Services.Contracts.Common;
+using MediCare.Services.Contracts.Doctors;
 using MediCare.Services.Contracts.Dtos;
 using MediCare.Services.Infrastructure;
 using MediCare.Tests.Helpers;
@@ -102,6 +103,38 @@ public class DoctorProfilesAndMyCareTests
         public Task<bool> HasRelationshipAsync(int doctorId, int patientId, CancellationToken ct = default) => throw new NotImplementedException();
     }
 
+    private sealed class StubMedicalRecordService : IMedicalRecordService
+    {
+        public IReadOnlyList<MedicalRecordDto> Items { get; set; } = Array.Empty<MedicalRecordDto>();
+        public Exception? ThrowOnGet { get; set; }
+
+        public Task<IReadOnlyList<MedicalRecordDto>> GetByPatientAsync(int patientId, CancellationToken ct = default)
+        {
+            if (ThrowOnGet is not null) throw ThrowOnGet;
+            return Task.FromResult(Items);
+        }
+
+        public Task<ServiceResult<MedicalRecordDto>> CreateAsync(int doctorId, CreateMedicalRecordRequest request, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<ServiceResult<IReadOnlyList<MedicalRecordDto>>> GetForDoctorAsync(int doctorId, int patientId, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<ServiceResult<DocumentDto>> AddDocumentAsync(int doctorId, int recordId, string fileName, string contentType, Stream content, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<ServiceResult<DocumentContentDto>> GetDocumentAsync(int documentId, CancellationToken ct = default) => throw new NotImplementedException();
+    }
+
+    private sealed class StubPrescriptionService : IPrescriptionService
+    {
+        public IReadOnlyList<PrescriptionDto> Items { get; set; } = Array.Empty<PrescriptionDto>();
+        public Exception? ThrowOnGet { get; set; }
+
+        public Task<IReadOnlyList<PrescriptionDto>> GetForPatientAsync(int patientId, CancellationToken ct = default)
+        {
+            if (ThrowOnGet is not null) throw ThrowOnGet;
+            return Task.FromResult(Items);
+        }
+
+        public Task<ServiceResult<PrescriptionDto>> CreateAsync(int doctorId, CreatePrescriptionRequest request, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<ServiceResult<PrescriptionDto>> GetPrintDataAsync(int prescriptionId, CancellationToken ct = default) => throw new NotImplementedException();
+    }
+
     private static DoctorProfilesController CreateDoctorController(IDoctorDiscoveryService discovery, IAvailabilityService availability)
     {
         return new DoctorProfilesController(discovery, availability, Clock, NullLogger<DoctorProfilesController>.Instance)
@@ -110,7 +143,12 @@ public class DoctorProfilesAndMyCareTests
         };
     }
 
-    private static MyCareController CreateMyCareController(IPatientService patients, IAppointmentService appointments, int? patientId = 1)
+    private static MyCareController CreateMyCareController(
+        IPatientService patients,
+        IAppointmentService appointments,
+        IMedicalRecordService? records = null,
+        IPrescriptionService? prescriptions = null,
+        int? patientId = 1)
     {
         var claims = new List<Claim>
         {
@@ -120,7 +158,13 @@ public class DoctorProfilesAndMyCareTests
         if (patientId is int pid) claims.Add(new Claim("patient_id", pid.ToString()));
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
 
-        return new MyCareController(patients, appointments, Clock, NullLogger<MyCareController>.Instance)
+        return new MyCareController(
+            patients,
+            appointments,
+            records ?? new StubMedicalRecordService(),
+            prescriptions ?? new StubPrescriptionService(),
+            Clock,
+            NullLogger<MyCareController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -237,5 +281,88 @@ public class DoctorProfilesAndMyCareTests
         Assert.NotNull(vm.Error);
         Assert.Empty(vm.Upcoming);
         Assert.Empty(vm.Past);
+    }
+
+    [Fact]
+    public async Task MyCare_loads_medical_records_prescriptions_and_documents_newest_first()
+    {
+        var patients = new StubPatientService
+        {
+            Result = ServiceResult<PatientProfileDto>.Ok(
+                new PatientProfileDto(1, "pat-user-1", "Ahmed Mansour", "ahmed@example.com", "+201000000001", null, "A+", null, null, true))
+        };
+        var appointments = new StubAppointmentService
+        {
+            Items = new[]
+            {
+                new AppointmentDto(10, "MC-10010", 1, "Dr. Salma Hassan", "Cardiology", 1, "Ahmed Mansour", Now.AddDays(-3), Now.AddDays(-3).AddMinutes(30), AppointmentStatus.Completed, AppointmentType.Consultation, "Checkup", 450m)
+            }
+        };
+        var records = new StubMedicalRecordService
+        {
+            Items = new[]
+            {
+                new MedicalRecordDto(1, 10, 1, 1, "Headache", "Tension headache", "Rest", Now.AddDays(-5), new[]
+                {
+                    new DocumentDto(101, "blood-test.pdf", "application/pdf", 24_000)
+                }),
+                new MedicalRecordDto(2, 10, 1, 1, "Fatigue", "Mild anemia", "Iron supplement", Now.AddDays(-1), new[]
+                {
+                    new DocumentDto(102, "chest-xray.png", "image/png", 120_000)
+                })
+            }
+        };
+        var prescriptions = new StubPrescriptionService
+        {
+            Items = new[]
+            {
+                new PrescriptionDto(11, "RX-10011", 1, Now.AddDays(-5), 14, null, "Dr. Salma Hassan", "Ahmed Mansour", "Tension headache", Array.Empty<PrescriptionItemDto>()),
+                new PrescriptionDto(12, "RX-10012", 2, Now.AddDays(-1), 30, "Take after lunch", "Dr. Salma Hassan", "Ahmed Mansour", "Mild anemia",
+                    new[] { new PrescriptionItemDto("Ferrous sulfate", "325 mg", "Once daily", 30) })
+            }
+        };
+        var controller = CreateMyCareController(patients, appointments, records, prescriptions);
+
+        var action = Assert.IsType<ViewResult>(await controller.Index(null, null, CancellationToken.None));
+        var vm = Assert.IsType<MyCareIndexViewModel>(action.Model);
+
+        Assert.Null(vm.Error);
+        Assert.Null(vm.RecordsError);
+        Assert.Null(vm.PrescriptionsError);
+        Assert.Equal(new[] { 2, 1 }, vm.MedicalRecords.Select(r => r.Id).ToArray());
+        Assert.Equal(new[] { "RX-10012", "RX-10011" }, vm.Prescriptions.Select(p => p.Number).ToArray());
+        Assert.Equal(new[] { "chest-xray.png", "blood-test.pdf" }, vm.Documents.Select(d => d.FileName).ToArray());
+        Assert.Equal("Dr. Salma Hassan", vm.Documents[0].DoctorLabel);
+    }
+
+    [Fact]
+    public async Task MyCare_isolates_medical_record_and_prescription_failures()
+    {
+        var patients = new StubPatientService
+        {
+            Result = ServiceResult<PatientProfileDto>.Ok(
+                new PatientProfileDto(1, "pat-user-1", "Ahmed Mansour", "ahmed@example.com", null, null, null, null, null, true))
+        };
+        var appointments = new StubAppointmentService
+        {
+            Items = new[]
+            {
+                new AppointmentDto(1, "MC-10001", 1, "Dr. Salma Hassan", "Cardiology", 1, "Ahmed Mansour", Now.AddDays(1), Now.AddDays(1).AddMinutes(30), AppointmentStatus.Confirmed, AppointmentType.Consultation, null, 450m)
+            }
+        };
+        var records = new StubMedicalRecordService { ThrowOnGet = new InvalidOperationException("Records failed") };
+        var prescriptions = new StubPrescriptionService { ThrowOnGet = new InvalidOperationException("Prescriptions failed") };
+        var controller = CreateMyCareController(patients, appointments, records, prescriptions);
+
+        var action = Assert.IsType<ViewResult>(await controller.Index(null, null, CancellationToken.None));
+        var vm = Assert.IsType<MyCareIndexViewModel>(action.Model);
+
+        Assert.Null(vm.Error);
+        Assert.Single(vm.Upcoming);
+        Assert.NotNull(vm.RecordsError);
+        Assert.NotNull(vm.PrescriptionsError);
+        Assert.Empty(vm.MedicalRecords);
+        Assert.Empty(vm.Prescriptions);
+        Assert.Empty(vm.Documents);
     }
 }
