@@ -101,3 +101,5 @@ if (config.GetValue<bool>("Database:MigrateOnStart"))
 }
 
 app.Run();
+
+public partial class Program { }

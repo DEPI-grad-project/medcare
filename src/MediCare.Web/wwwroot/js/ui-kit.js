@@ -245,6 +245,9 @@
           submit.textContent = submit.getAttribute("data-busy-text") || "Searching\u2026";
           submit.setAttribute("aria-disabled", "true");
         }
+        var targetSelector = form.getAttribute("data-ui-loading-target");
+        var loadingTarget = targetSelector && qs(targetSelector);
+        if (loadingTarget) loadingTarget.hidden = false;
       });
     });
     window.addEventListener("pageshow", function (event) {   // coming back with the browser's back button
@@ -253,7 +256,18 @@
         form.removeAttribute("aria-busy");
         var submit = qs("[data-label]", form);
         if (submit) { submit.textContent = submit.getAttribute("data-label"); submit.removeAttribute("data-label"); submit.removeAttribute("aria-disabled"); }
+        var targetSelector = form.getAttribute("data-ui-loading-target");
+        var loadingTarget = targetSelector && qs(targetSelector);
+        if (loadingTarget) loadingTarget.hidden = true;
       });
+    });
+  }
+
+  /* ---- Print trigger (used by Prescription print view) -------------------------------------- */
+  function initPrintButtons() {
+    document.addEventListener("click", function (event) {
+      var trigger = event.target.closest && event.target.closest("[data-ui-print]");
+      if (trigger) window.print();
     });
   }
 
@@ -265,6 +279,7 @@
     initDialogs();
     initSwitches();
     initBusyForms();
+    initPrintButtons();
   }
 
   window.MediCareUi = { toast: toast, confirm: openConfirm };
