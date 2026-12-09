@@ -94,3 +94,24 @@ Still intentionally left because they depend on teammates:
 - Doctor suspension while signed in: handled by the doctor-status owner; patients are covered above.
 
 Not verified here: `dotnet` is unavailable in this environment. All `.cs` files were syntax-checked with a C# parser (0 errors) but not compiled; Razor views were reviewed by hand. Run `dotnet build` and `dotnet test` before pushing.
+
+
+## Fourth pass (days 6 to 10 of the plan, after the team integration)
+
+Unblocked by the integration build: Mohamed's `NotificationHub` and `SignalRRealtimeNotifier`, the real `IAppointmentService.GetUpcomingAsync` / `MarkReminderSentAsync`, and Natalie's `window.MediCareUi.toast` and test helpers (`As`, `AsAnonymous`).
+
+Added (no existing names, signatures, routes or contracts were changed):
+
+- `Services/Accounts/ReminderWorker.cs` (`BackgroundService`) registered in `AddAccountsFeature`. Every 10 minutes it reads `IAppointmentService.GetUpcomingAsync(window)` (window = Clinic settings `ReminderHours`, 24 when unreadable), finds the patient's user id with `IPatientService.GetProfileAsync`, publishes `factory.ForAppointment(AppointmentReminder, ...)` through `INotificationService.PublishAsync`, then calls `MarkReminderSentAsync`. An in-memory id set prevents repeats if marking fails or the Fake appointment service (which never marks) is active. One failing appointment does not stop the others and is retried on the next pass. Config: `Reminders:Enabled`, `Reminders:IntervalMinutes`, `Reminders:InitialDelaySeconds`.
+- Layout: `_NotificationBell.cshtml` (bell + badge), `wwwroot/js/notifications.js` (SignalR client on `/hubs/notifications`, toast through `MediCareUi.toast`, counter from `/Notifications/UnreadCount`, refreshed on load / every minute / tab focus / reconnect), `wwwroot/css/notifications.css`. `_Layout.cshtml` got three additions only: the stylesheet link, the bell partial, and (signed-in users only) the SignalR CDN script (cdnjs, microsoft-signalr 8.0.0) plus `notifications.js`.
+- Tests: `Accounts/ReminderWorkerTests.cs`, `Accounts/IdentitySignInRulesTests.cs` (Pending / Rejected / Suspended doctor, doctor without profile, suspended patient, patient without profile, user without role, same message for wrong password and unknown email, lockout), `Integration/MalakAuthorizationTests.cs` (unread count anonymous and per role, hub negotiate anonymous and signed in, anti-forgery on state-changing notification/profile actions, signed-in redirect from Login/SignUp, bell and scripts only for signed-in pages).
+- Docs: `docs/UserManual.md` now describes the bell, toast and reminders and the updated integration boundary.
+
+Still depends on others / manual steps:
+
+- Removing the Role Switcher (plan day 7) needs the team-wide real-login check on Leqaa's, Mohamed's, Natalie's and Ashraf's pages first. `DevRoleMiddleware` already leaves real Identity sessions untouched, so nothing blocks the removal except that check.
+- `UseFakeWorkingHours`, `UseFakeMedicalRecord`, `UseFakePrescription` are Leqaa's flags and still throw `NotReady` when set to false.
+- Responsive review of the Malak pages must be done in a browser with `docs/Responsive-Review-Checklist.md`.
+- Live SMS/Email delivery needs real provider keys in User Secrets.
+- Not compiled or run here (no `dotnet`): run `dotnet build` and `dotnet test` before pushing. If the cdnjs SignalR version is not available for you, change the version in `_Layout.cshtml` (any 8.0.x).
+
