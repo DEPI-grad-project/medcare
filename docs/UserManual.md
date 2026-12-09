@@ -56,7 +56,21 @@ The Fake account mode has its own separate credentials documented in `FAKE-DEMO-
 - Each notification carries a link: appointments open `/Appointments/Details/{id}`, prescriptions open the printable page `/Prescriptions/Print/{id}`.
 - Email uses the SendGrid adapter when an API key and verified sender are configured; otherwise the development log sender is registered.
 - SMS uses the Twilio adapter when Account SID, Auth Token, and E.164 From Number are configured; otherwise the development log sender is registered.
-- Realtime delivery remains a log adapter until Mohamed's SignalR Hub / `IRealtimeNotifier` is integrated.
+- Realtime delivery uses Mohamed's SignalR hub (`/hubs/notifications`) through `IRealtimeNotifier`.
+
+### Live notifications (bell and toast)
+
+- Every signed-in page shows a **bell** in the top bar with the number of unread notifications (it shows `99+` above 99). Selecting it opens the Notifications inbox.
+- When a new notification arrives and **In-app** is on, a short **toast** appears in the corner (title and message) and the bell number goes up immediately.
+- The number is also refreshed when the page loads, every minute, when you return to the browser tab and after a lost connection comes back, so it stays correct even if live delivery is off or the connection drops.
+- If the SignalR script cannot be loaded (for example the CDN is blocked), the bell still works through the periodic refresh; only the instant toast is missing.
+
+### Appointment reminders
+
+- A background worker (`ReminderWorker`) checks every 10 minutes for **confirmed** appointments that start within the clinic's **Reminder hours** (Admin, Settings; 24 hours when it cannot be read) and have not been reminded yet.
+- It sends one reminder per appointment to the patient and then marks the appointment as reminded, so the patient is never reminded twice.
+- The patient receives it according to their preferences: reminders must be on, then In-app / Email / SMS decide the channels. A patient with **Appointment reminders** off gets nothing.
+- Optional settings: `Reminders:Enabled` (default `true`), `Reminders:IntervalMinutes` (default `10`), `Reminders:InitialDelaySeconds` (default `30`).
 
 ### Optional local provider configuration
 
@@ -84,7 +98,7 @@ dotnet user-secrets set "Notifications:Twilio:FromNumber" "+<TWILIO_NUMBER>" --p
 
 ## 8. Current integration boundary
 
-The account and patient EF services, database-backed notification inbox/preferences, NotificationFactory, SendGrid and Twilio adapters are Malak-owned. Doctor profile persistence/status transitions are supplied by Leqaa. Booking/appointment services and SignalR Hub are supplied by Mohamed. Shared layout bell/Toast and the authorization helper are coordinated with Natalie. Other feature flags may continue to select Fake services while team integration is in progress.
+The account and patient EF services, database-backed notification inbox/preferences, NotificationFactory, SendGrid and Twilio adapters, the reminder worker and the bell/toast client are Malak-owned. Doctor profile persistence/status transitions are supplied by Leqaa. Booking/appointment services (including `GetUpcomingAsync` / `MarkReminderSentAsync`) and the SignalR hub are supplied by Mohamed. The shared layout and the authorization test helper are Natalie's; the layout only carries the small bell and script additions. Other feature flags may continue to select Fake services while team integration is in progress.
 
 ## 9. Test commands
 

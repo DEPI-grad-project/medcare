@@ -79,6 +79,7 @@ public static class ServiceRegistrations
 
         s.AddScoped<INotificationFactory, MediCare.Services.Accounts.NotificationFactory>();
         s.AddScoped<IRealtimeNotifier, LogRealtimeNotifier>();
+        s.AddHostedService<ReminderWorker>();   // 24h appointment reminders (Reminders:Enabled to switch off)
 
         var twilioReady = !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AccountSid"])
             && !string.IsNullOrWhiteSpace(c["Notifications:Twilio:AuthToken"])
