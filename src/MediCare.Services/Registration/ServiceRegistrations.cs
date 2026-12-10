@@ -45,8 +45,10 @@ public static class ServiceRegistrations
         else
             s.AddScoped<IDoctorProfileService, DoctorProfileService>();
 
-        if (FeatureFlags.UseFake(c, "WorkingHours")) s.AddScoped<IWorkingHoursService, FakeWorkingHoursService>();
-        else throw FeatureFlags.NotReady("WorkingHours");
+        if (FeatureFlags.UseFake(c, "WorkingHours"))
+            s.AddScoped<IWorkingHoursService, FakeWorkingHoursService>();
+        else
+            s.AddScoped<IWorkingHoursService, WorkingHoursService>();
 
         if (FeatureFlags.UseFake(c, "MedicalRecord")) s.AddScoped<IMedicalRecordService, FakeMedicalRecordService>();
         else throw FeatureFlags.NotReady("MedicalRecord");
