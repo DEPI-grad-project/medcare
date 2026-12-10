@@ -50,15 +50,22 @@ public static class ServiceRegistrations
         else
             s.AddScoped<IWorkingHoursService, WorkingHoursService>();
 
-        if (FeatureFlags.UseFake(c, "MedicalRecord")) s.AddScoped<IMedicalRecordService, FakeMedicalRecordService>();
-        else throw FeatureFlags.NotReady("MedicalRecord");
+        if (FeatureFlags.UseFake(c, "MedicalRecord"))
+            s.AddScoped<IMedicalRecordService, FakeMedicalRecordService>();
+        else
+            s.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
-        if (FeatureFlags.UseFake(c, "Prescription")) s.AddScoped<IPrescriptionService, FakePrescriptionService>();
-        else throw FeatureFlags.NotReady("Prescription");
-
+        if (FeatureFlags.UseFake(c, "Prescription"))
+            s.AddScoped<IPrescriptionService, FakePrescriptionService>();
+        else
+            s.AddScoped<IPrescriptionService, PrescriptionService>();
         var configured = c["Storage:UploadsPath"];
-        var root = string.IsNullOrWhiteSpace(configured) ? Path.Combine(AppContext.BaseDirectory, "uploads") : configured;
+        var root = string.IsNullOrWhiteSpace(configured)
+            ? Path.Combine(AppContext.BaseDirectory, "uploads")
+            : configured;
+
         s.AddSingleton<IFileStorage>(_ => new LocalFileStorage(root));
+
         return s;
     }
 

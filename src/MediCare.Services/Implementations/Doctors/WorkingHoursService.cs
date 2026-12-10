@@ -81,8 +81,8 @@ public class WorkingHoursService : IWorkingHoursService
             return ServiceResult.Fail(ErrorCodes.Invalid);
 
         if (weekly.Count != 7 ||
-                   weekly.GroupBy(x => x.Day).Any(g => g.Count() > 1) ||
-                   weekly.Any(x => x is null))
+    weekly.GroupBy(x => x.Day).Any(g => g.Count() > 1) ||
+    weekly.Any(x => x is null))
         {
             return ServiceResult.Fail(ErrorCodes.Invalid);
         }
