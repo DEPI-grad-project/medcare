@@ -188,20 +188,493 @@ label.it{cursor:pointer}
 .see-all{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
 
 /* ---- Booking & Appointments (Mohamed) ---- */
-.back{display:inline-block;margin-bottom:12px;color:var(--blue);text-decoration:none;font-weight:600}
-.doc-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
-.cal-card{margin-bottom:16px}
-.slot-free{background:var(--mist)!important;border:1px solid var(--blue)!important;color:var(--blue)!important;cursor:pointer}
-.slot-booked{background:var(--field)!important;border:1px solid var(--line)!important;color:var(--muted)!important;text-decoration:line-through;cursor:not-allowed}
-.fc .fc-event-title{font-size:12px}
-dialog:not(.ui-modal){border:0;border-radius:26px;padding:24px;background:var(--paper);color:var(--text);max-width:420px;width:92vw}
-dialog:not(.ui-modal)::backdrop{background:rgba(0,0,0,.45)}
-dialog:not(.ui-modal) label{display:grid;gap:4px;margin:10px 0;font-size:12px;color:var(--muted)}
-dialog:not(.ui-modal) textarea,dialog:not(.ui-modal) select{width:100%}
-.dlg-actions{display:flex;gap:10px;margin-top:14px}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.appt-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 22px}.appt-row .grow{flex:1;min-width:200px}
-.status{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
-.s-pending{background:var(--pend);color:var(--pend-t)}.s-confirmed{background:var(--mist);color:var(--blue)}.s-done{background:var(--done);color:var(--brown)}.s-cancelled{background:var(--err);color:var(--err-t)}
-.tabs.left{justify-content:flex-start;margin:12px 0}
-.center{text-align:center;max-width:560px;margin:24px auto}.ref{font-size:18px}
+.bk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 13px
+}
+
+.book {
+    display: grid;
+    grid-template-columns: 290px 1fr 360px;
+    gap: 22px;
+    align-items: start
+}
+
+@media (max-width:1100px) {
+    .book {
+        grid-template-columns: 1fr
+    }
+}
+
+.dcard {
+    text-align: center
+}
+
+    .dcard .pt {
+        margin: 0 auto 14px;
+        width: 190px;
+        height: 190px;
+        border-radius: 95px 95px 0 0;
+        background: var(--mist);
+        display: grid;
+        place-items: end center;
+        padding-bottom: 26px
+    }
+
+        .dcard .pt b {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--paper);
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            color: var(--ink);
+            font-family: var(--serif)
+        }
+
+    .dcard h3 {
+        font-size: 22px;
+        margin-bottom: 4px
+    }
+
+.pillrow {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 14px 0;
+    flex-wrap: wrap
+}
+
+    .pillrow span {
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 700
+    }
+
+.pill-fee {
+    background: var(--mist);
+    color: var(--blue)
+}
+
+.pill-city {
+    background: var(--pend);
+    color: var(--pend-t)
+}
+
+.bk-hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 14px 0
+}
+
+.bk-hours {
+    text-align: left;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    display: grid;
+    gap: 4px
+}
+
+    .bk-hours b {
+        color: var(--ink)
+    }
+
+.bk-h2 {
+    font-size: 26px;
+    margin: 0 0 8px
+}
+
+.days {
+    display: flex;
+    gap: 8px;
+    position: relative;
+    margin: 14px 0 26px;
+    flex-wrap: wrap
+}
+
+.day {
+    width: 70px;
+    height: 104px;
+    border-radius: 35px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+    z-index: 1;
+    cursor: pointer;
+    transition: color .25s,transform .2s,border-color .2s
+}
+
+    .day:hover:not(.off) {
+        transform: translateY(-3px)
+    }
+
+    .day small {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase
+    }
+
+    .day b {
+        font-family: var(--serif);
+        font-size: 26px;
+        color: var(--ink);
+        line-height: 1
+    }
+
+    .day em {
+        font-style: normal;
+        font-size: 10px;
+        color: var(--muted)
+    }
+
+    .day.off {
+        background: transparent;
+        opacity: .55;
+        cursor: not-allowed
+    }
+
+    .day.sel {
+        background: transparent;
+        border-color: transparent
+    }
+
+        .day.sel small, .day.sel em {
+            color: var(--on-blue);
+            opacity: .85
+        }
+
+        .day.sel b {
+            color: var(--on-blue)
+        }
+
+.days .thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 70px;
+    height: 104px;
+    border-radius: 35px;
+    background: var(--blue);
+    transition: transform .35s cubic-bezier(.22,.8,.3,1);
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none
+}
+
+.tgrp {
+    margin-bottom: 18px
+}
+
+    .tgrp .eyebrow {
+        display: block;
+        margin-bottom: 8px
+    }
+
+.times {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap
+}
+
+.time {
+    border-radius: 999px;
+    padding: 11px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--paper);
+    border: 1.5px solid var(--latte);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all .2s cubic-bezier(.22,.8,.3,1)
+}
+
+    .time:hover:not(.bk) {
+        transform: translateY(-2px);
+        border-color: var(--blue)
+    }
+
+    .time.sel {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: var(--on-blue)
+    }
+
+    .time.bk {
+        background: var(--field);
+        border-color: transparent;
+        color: var(--muted);
+        text-decoration: line-through;
+        cursor: not-allowed
+    }
+
+.bk-extra {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px
+}
+
+.bk-lbl {
+    display: block;
+    margin-bottom: 6px
+}
+
+.bk-select {
+    width: 100%;
+    max-width: 260px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    font: 600 14px var(--sans);
+    color: var(--ink)
+}
+
+.bk-main textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 20px;
+    padding: 16px;
+    font: 14px var(--sans);
+    color: var(--text);
+    resize: vertical;
+    min-height: 84px;
+    outline: 0
+}
+
+.tkwrap {
+    position: relative
+}
+
+.tk {
+    position: relative;
+    background: var(--paper);
+    border-radius: 28px;
+    box-shadow: 0 6px 20px rgba(107,70,48,.12);
+    overflow: visible
+}
+
+    .tk .body {
+        padding: 26px 26px 24px
+    }
+
+    .tk .big {
+        font-family: var(--serif);
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.1;
+        margin: 6px 0 4px
+    }
+
+.tk-time {
+    color: var(--blue);
+    font-weight: 700;
+    font-size: 16px
+}
+
+.tk-rows {
+    margin-top: 18px
+}
+
+.tk .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 0;
+    gap: 12px
+}
+
+    .tk .row span {
+        color: var(--muted)
+    }
+
+    .tk .row b {
+        color: var(--ink);
+        text-align: right
+    }
+
+.tk .perf {
+    position: relative;
+    height: 0;
+    border-top: 2px dashed var(--latte);
+    margin: 0 22px
+}
+
+    .tk .perf:before, .tk .perf:after {
+        content: "";
+        position: absolute;
+        top: -14px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--sand)
+    }
+
+    .tk .perf:before {
+        left: -36px
+    }
+
+    .tk .perf:after {
+        right: -36px
+    }
+
+.tk .stub {
+    padding: 22px 26px 26px
+}
+
+.tk-code {
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--ink);
+    margin-top: 2px;
+    font-weight: 700
+}
+
+.bars {
+    display: flex;
+    gap: 2px;
+    height: 52px;
+    margin-top: 10px
+}
+
+    .bars i {
+        display: block;
+        background: var(--ink);
+        width: 3px
+    }
+
+.flip {
+    display: inline-block;
+    transition: transform .25s ease,opacity .25s ease
+}
+
+    .flip.out {
+        transform: translateY(-10px);
+        opacity: 0
+    }
+
+.stamp {
+    position: absolute;
+    left: 50%;
+    top: 130px;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: .06em;
+    color: var(--blue);
+    border: 5px solid var(--blue);
+    border-radius: 16px;
+    padding: 6px 20px;
+    transform: translate(-50%,0) rotate(-14deg) scale(2);
+    opacity: 0;
+    pointer-events: none
+}
+
+.tk.stamped .stamp {
+    opacity: 1;
+    transform: translate(-50%,0) rotate(-14deg) scale(1);
+    transition: all .4s cubic-bezier(.3,1.6,.5,1)
+}
+
+.tk-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px
+}
+
+.bk-submit {
+    width: 100%;
+    padding: 16px;
+    justify-content: center
+}
+
+    .bk-submit:disabled {
+        opacity: .5;
+        cursor: not-allowed
+    }
+
+.bk-back-btn {
+    width: 100%;
+    justify-content: center;
+    text-decoration: none
+}
+
+/* Appointments list styles (kept intact) */
+.appt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 16px 22px
+}
+
+    .appt-row .grow {
+        flex: 1;
+        min-width: 200px
+    }
+
+.status {
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700
+}
+
+.s-pending {
+    background: var(--pend);
+    color: var(--pend-t)
+}
+
+.s-confirmed {
+    background: var(--mist);
+    color: var(--blue)
+}
+
+.s-done {
+    background: var(--done);
+    color: var(--brown)
+}
+
+.s-cancelled {
+    background: var(--err);
+    color: var(--err-t)
+}
+
+.tabs.left {
+    justify-content: flex-start;
+    margin: 12px 0
+}
+
+.center {
+    text-align: center;
+    max-width: 560px;
+    margin: 24px auto
+}
+
+.ref {
+    font-size: 18px
+}

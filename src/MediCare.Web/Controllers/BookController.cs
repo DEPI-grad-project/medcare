@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediCare.Web.Controllers;
 
-// Owner: Mohamed. Booking page: FullCalendar shows slots, the patient confirms, the service books.
+// Owner: Mohamed. Booking page: slots list, the patient confirms on the ticket, the service books.
 [Authorize(Roles = Roles.Patient)]
 public class BookController : Controller
 {
@@ -43,21 +43,43 @@ public class BookController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(BookInput input, CancellationToken ct)
     {
+        var isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
         var patientId = User.GetPatientId();
         if (patientId is null) return Forbid();
+
         if (!ModelState.IsValid || !TimeParsing.TryUtc(input.Start, out var startUtc))
         {
-            TempData.Error(BookingMessages.For(ErrorCodes.Invalid));
+            var errMsg = BookingMessages.For(ErrorCodes.Invalid);
+            if (isAjax) return BadRequest(new { success = false, message = errMsg });
+            TempData.Error(errMsg);
             return Redirect($"/Book/{input.DoctorId}");
         }
 
         var result = await _appointments.BookAsync(new BookAppointmentRequest(input.DoctorId, patientId.Value, startUtc, input.Type, input.Reason), ct);
         if (!result.Success)
         {
-            TempData.Error(BookingMessages.For(result.ErrorCode));
+            var errMsg = BookingMessages.For(result.ErrorCode);
+            if (isAjax) return BadRequest(new { success = false, message = errMsg });
+            TempData.Error(errMsg);
             return Redirect($"/Book/{input.DoctorId}");
         }
-        return RedirectToAction(nameof(Confirmation), new { id = result.Data!.Id });
+
+        var localWhen = _clock.ToClinicTime(result.Data!.StartUtc)
+            .ToString("ddd d MMM, HH:mm", CultureInfo.InvariantCulture);
+        var successMsg = $"Booking received (Ref MC-{result.Data.Id}) \u2014 {result.Data.DoctorName} on {localWhen}. The doctor will confirm your request.";
+
+        if (isAjax)
+        {
+            return Ok(new
+            {
+                success = true,
+                reference = $"MC-{result.Data.Id}",
+                message = successMsg
+            });
+        }
+
+        TempData.Success(successMsg);
+        return RedirectToAction(nameof(Confirmation), new { id = result.Data.Id });
     }
 
     [HttpGet("Book/Confirmation/{id:int}")]
@@ -65,7 +87,7 @@ public class BookController : Controller
     {
         var result = await _appointments.GetByIdAsync(id, ct);
         if (!result.Success) return NotFound();
-        if (result.Data!.PatientId != User.GetPatientId()) return Forbid();   // only the owner sees it
+        if (result.Data!.PatientId != User.GetPatientId()) return Forbid();
         var local = _clock.ToClinicTime(result.Data.StartUtc).ToString("dddd d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture);
         return View(new ConfirmationViewModel(result.Data, local));
     }
