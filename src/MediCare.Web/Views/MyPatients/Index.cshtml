@@ -1,0 +1,59 @@
+﻿@model MediCare.Web.ViewModels.MyPatientsViewModel
+
+@{
+    ViewData["Title"] = "My Patients";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="page-eyebrow">DOCTOR SPACE</span>
+        <h1>My Patients</h1>
+        <p class="muted">Patients who have booked appointments with you.</p>
+    </div>
+</div>
+
+<div class="card">
+    @if (!Model.Patients.Any())
+    {
+        <p class="muted">No patients found yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient Name</th>
+                        <th>Patient ID</th>
+                        <th>Last Appointment</th>
+                        <th>Status</th>
+                        <th>Total Appointments</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var patient in Model.Patients)
+                    {
+                        <tr>
+                            <td>@patient.PatientName</td>
+                            <td>@patient.PatientId</td>
+                            <td>@patient.LastAppointment.ToString("dd MMM yyyy")</td>
+                            <td>@patient.LastStatus</td>
+                            <td>@patient.TotalAppointments</td>
+
+                            <td>
+                                <a asp-controller="MedicalRecords"
+                                   asp-action="Index"
+                                   asp-route-patientId="@patient.PatientId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Medical Records
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

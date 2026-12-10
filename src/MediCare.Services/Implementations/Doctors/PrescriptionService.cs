@@ -21,7 +21,8 @@ public class PrescriptionService : IPrescriptionService
         CreatePrescriptionRequest request,
         CancellationToken ct = default)
     {
-        if (request.Items is null || request.Items.Count == 0 ||
+        if (request.Items is null ||
+            request.Items.Count == 0 ||
             request.ValidDays <= 0 ||
             request.Items.Any(x =>
                 string.IsNullOrWhiteSpace(x.Medication) ||
@@ -42,7 +43,8 @@ public class PrescriptionService : IPrescriptionService
             .Include(r => r.Prescription)
             .FirstOrDefaultAsync(
                 r => r.Id == request.MedicalRecordId &&
-                     r.DoctorId == doctorId, ct);
+                     r.DoctorId == doctorId,
+                ct);
 
         if (record is null)
             return ServiceResult<PrescriptionDto>.Fail(ErrorCodes.NotFound);
@@ -66,7 +68,9 @@ public class PrescriptionService : IPrescriptionService
             }).ToList()
         };
 
-        await _unitOfWork.Repository<Prescription>().AddAsync(prescription, ct);
+        await _unitOfWork.Repository<Prescription>()
+            .AddAsync(prescription, ct);
+
         await _unitOfWork.CompleteAsync(ct);
 
         return ServiceResult<PrescriptionDto>.Ok(
@@ -92,8 +96,9 @@ public class PrescriptionService : IPrescriptionService
             .OrderByDescending(p => p.IssuedAtUtc)
             .ToListAsync(ct);
 
-        return prescriptions.Select(p =>
-            MapToDto(p, p.MedicalRecord)).ToList();
+        return prescriptions
+            .Select(p => MapToDto(p, p.MedicalRecord))
+            .ToList();
     }
 
     public async Task<ServiceResult<PrescriptionDto>> GetPrintDataAsync(
@@ -140,6 +145,8 @@ public class PrescriptionService : IPrescriptionService
                 x.Medication,
                 x.Dosage,
                 x.Frequency,
-                x.DurationDays)).ToList());
+                x.DurationDays
+            )).ToList()
+        );
     }
 }

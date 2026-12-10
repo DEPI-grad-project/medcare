@@ -3,8 +3,22 @@
     ViewData["Title"] = "Doctor Dashboard";
 }
 <div class="dashboard-header">
-    <div><span class="page-eyebrow">DOCTOR PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your doctor dashboard and the information submitted during registration.</p></div>
+    <div>
+        <span class="page-eyebrow">DOCTOR PORTAL</span>
+        <h1>Welcome, @Model.Profile.FullName</h1>
+        <p class="muted">
+            Your doctor dashboard and professional information.
+        </p>
+
+        <a asp-controller="Dashboard"
+           asp-action="EditDoctorProfile"
+           class="btn btn-primary mt-3">
+            Edit Profile
+        </a>
+    </div>
+
     <span class="pill status-active">@Model.Profile.Status</span>
+
 </div>
 <div class="stat-grid stat-grid-three">
     <div class="stat-card"><span>Appointments</span><strong>@Model.Appointments.Count</strong><small>Demo records</small></div>
