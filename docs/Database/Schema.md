@@ -109,7 +109,7 @@ Primary key: `Id` (identity)
 | SlotMinutes | int | no |  |
 | YearsExperience | int | yes |  |
 | ProfileImagePath | nvarchar(300) | yes |  |
-| LicenseNumber | nvarchar(max) | yes | **no max length yet** |
+| LicenseNumber | nvarchar(50) | yes | set by Day9ColumnLengths |
 | Status | int | no |  |
 | CreatedAtUtc | datetime2 | no |  |
 
@@ -214,7 +214,7 @@ Primary key: `Id` (identity)
 | Type | int | no |  |
 | Title | nvarchar(200) | no |  |
 | Body | nvarchar(1000) | no |  |
-| Link | nvarchar(max) | yes | **no max length yet** |
+| Link | nvarchar(300) | yes | set by Day9ColumnLengths |
 | IsRead | bit | no |  |
 | CreatedAtUtc | datetime2 | no |  |
 
@@ -231,10 +231,10 @@ Primary key: `Id` (identity)
 | Id | int | no | PK, identity |
 | UserId | nvarchar(450) | no | FK → AspNetUsers.Id (on delete cascade) |
 | DateOfBirth | date | yes |  |
-| Gender | nvarchar(max) | yes | **no max length yet** |
+| Gender | nvarchar(20) | yes | set by Day9ColumnLengths |
 | BloodType | nvarchar(5) | yes |  |
 | Allergies | nvarchar(500) | yes |  |
-| MedicalHistory | nvarchar(max) | yes | **no max length yet** |
+| MedicalHistory | nvarchar(4000) | yes | set by Day9ColumnLengths |
 | IsActive | bit | no |  |
 | CreatedAtUtc | datetime2 | no |  |
 
@@ -290,7 +290,7 @@ Primary key: `Id` (identity)
 | MedicalRecordId | int | no | FK → MedicalRecords.Id (on delete cascade) |
 | IssuedAtUtc | datetime2 | no |  |
 | ValidDays | int | no |  |
-| Notes | nvarchar(max) | yes | **no max length yet** |
+| Notes | nvarchar(2000) | yes | set by Day9ColumnLengths |
 
 Indexes:
 
@@ -343,18 +343,21 @@ Frozen since 29 Nov: existing numbers never change, new values are only appended
 | PaymentType | Payments.Type | 0 ConsultationFee, 1 Refund |
 | DayOfWeek (.NET) | WorkingHourEntries.Day | 0 Sunday … 6 Saturday |
 
-## 4. Known gaps (for the Day 9 migration)
+## 4. Schema freeze (Day 9)
 
-The requirement FR-DB-07 asks for a maximum length on every text column. These columns are still `nvarchar(max)` and
-should get a length in one small migration on Day 9 (the code already validates most of them):
+The Day 9 migration `Day9ColumnLengths` gave a maximum length to the last five text columns that were still
+`nvarchar(max)`, so every text column now meets FR-DB-07:
 
-| Column | Suggested type | Why |
+| Column | Type | Why |
 |---|---|---|
 | PatientProfiles.Gender | nvarchar(20) | `ProfileValidation` allows a fixed list |
-| PatientProfiles.MedicalHistory | nvarchar(4000) | matches `TreatmentNotes` |
-| DoctorProfiles.LicenseNumber | nvarchar(50) | |
+| PatientProfiles.MedicalHistory | nvarchar(4000) | matches `ProfileValidation.MaxMedicalHistoryLength` |
+| DoctorProfiles.LicenseNumber | nvarchar(50) | sign-up already rejects longer values |
 | Notifications.Link | nvarchar(300) | local paths only |
 | Prescriptions.Notes | nvarchar(2000) | |
 
-All the tables the requirements need already exist (medical records, documents, prescriptions, vacations, working
-hours, payments), so Day 9 does not need new tables unless a teammate's feature adds a column.
+The only `nvarchar(max)` columns left are ASP.NET Identity's own (password hash, stamps, claims, phone number).
+
+The schema is now frozen. `tests/MediCare.Tests/Seed/MigrationFreezeTests.cs` fails the build when an entity or
+configuration changes without a migration, or when a new text column has no maximum length. If your feature needs a
+schema change, ask the migration owner (Ashraf) rather than adding a migration yourself.

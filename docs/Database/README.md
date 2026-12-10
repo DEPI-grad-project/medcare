@@ -1,6 +1,7 @@
 # Database
 
-EF Core code-first, SQL Server. The first migration is `InitialCreate` in `src/MediCare.Data/Migrations`.
+EF Core code-first, SQL Server. The migrations are `InitialCreate` and `Day9ColumnLengths` in `src/MediCare.Data/Migrations`.
+The schema is frozen after Day 9; see section 4 of `Schema.md`.
 Migrations are owned by one person (see CONTRIBUTING.md); do not add your own without coordinating.
 
 ## Running it locally
