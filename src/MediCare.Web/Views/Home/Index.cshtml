@@ -8,11 +8,40 @@
     specialties.AddRange(Model.Specializations.Select(s => new UiPickerOption(s.Id.ToString(), s.Name)));
     var retryUrl = Context.Request.Path + Context.Request.QueryString;
     var doctors = Model.Doctors;
+    var nextAvailable = doctors.Items
+        .Where(x => x.NextSlotUtc is not null)
+        .OrderBy(x => x.NextSlotUtc)
+        .Select(x => x.NextSlotUtc!.Value)
+        .FirstOrDefault();
 }
-<h1>Find a doctor</h1>
-<p class="ui-lede">Search approved doctors by name, specialty, city or the day you want to be seen.</p>
 
-<form method="get" action="/" class="ui-card home-search" role="search" data-ui-busy>
+<section class="proto-hero" aria-label="Welcome">
+    <div>
+        <div class="eyebrow">Mansoura &amp; Cairo · @doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") · open today</div>
+        <h1>Care that<em>keeps time.</em></h1>
+        <p class="proto-hero__sub">Find a doctor, pick a time that fits your day, and keep every record in one place.</p>
+    </div>
+    <div class="proto-hphoto" aria-hidden="true">
+        <div class="proto-hphoto__frame">
+            <span class="proto-arch proto-arch--sm"></span>
+            <span class="proto-arch proto-arch--lg">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="proto-arch proto-arch--md"></span>
+        </div>
+        @if (nextAvailable != default)
+        {
+            <div class="proto-chipf proto-chipf--left"><i></i>Next free · @Clock.ToClinicTime(nextAvailable).ToString("ddd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div>
+        }
+        else
+        {
+            <div class="proto-chipf proto-chipf--left"><i></i>Instant booking</div>
+        }
+        <div class="proto-chipf proto-chipf--right"><i></i>@doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") available</div>
+    </div>
+</section>
+
+<form method="get" action="/" class="proto-ticket home-search" role="search" data-ui-busy>
     <div class="row g-3 align-items-end">
         <div class="col-12 col-md-6 col-lg-3">
             <label class="ui-label" for="f-name">Doctor name</label>
@@ -41,7 +70,7 @@
             <input id="f-date" class="ui-input" type="date" name="Date" value="@(Model.Filter.Date?.ToString("yyyy-MM-dd"))" min="@clinicToday" />
         </div>
         <div class="col-12 col-lg-2 d-flex gap-2">
-            <button type="submit" class="btn blue flex-fill">Search</button>
+            <button type="submit" class="btn dark flex-fill">Find a doctor</button>
             @if (Model.HasFilters)
             {
                 <a class="btn soft" href="/">Clear</a>
@@ -51,7 +80,13 @@
 </form>
 
 <section aria-labelledby="results-heading">
-    <h2 id="results-heading" class="ui-sr">Results</h2>
+    <div class="proto-sec-h">
+        <h2 id="results-heading">@(Model.HasFilters ? "Matching doctors" : "Available this week")</h2>
+        @if (Model.Error is null && doctors.Items.Count > 0)
+        {
+            <p class="home-summary mb-0" role="status">@doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") found</p>
+        }
+    </div>
 
     @if (Model.Error is not null)
     {
@@ -65,14 +100,13 @@
     }
     else
     {
-        <p class="home-summary" role="status">@doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") found</p>
         <ul class="home-grid">
             @foreach (var d in doctors.Items)
             {
                 <li>
                     <article class="ui-card doc-card">
                         <div class="doc-card__top">
-                            <span class="doc-arch" aria-hidden="true">@d.Name.Initials()</span>
+                            <span class="doc-arch" aria-hidden="true"><span>@d.Name.Initials()</span></span>
                             <div>
                                 <h3 class="doc-card__name">@d.Name</h3>
                                 <p class="doc-card__spec muted">@d.Specialty, @d.City</p>

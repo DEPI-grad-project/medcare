@@ -5,12 +5,12 @@
 }
 <section class="auth-shell auth-shell-wide">
     <div class="auth-intro">
-        <span class="page-eyebrow">JOIN MEDICARE</span>
+        <span class="eyebrow">JOIN MEDICARE</span>
         <h1>Create your account</h1>
         <p class="muted">@(ViewBag.UsesFakeAccounts ? "Development registration uses temporary in-memory accounts." : "Create a MediCare account. Patient profiles are saved to the database; doctor profiles remain pending until Admin approval.")</p>
     </div>
 
-    <div class="card auth-card">
+    <div class="ui-card auth-card">
         <h2>Account details</h2>
         <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
         <form asp-action="SignUp" method="post" class="stack-form" id="signup-form">
@@ -80,7 +80,7 @@
                 <p class="notice">Doctor accounts are created as <strong>Pending</strong>. An Admin must approve the registration before the doctor can sign in.</p>
             </div>
 
-            <button class="btn btn-wide" type="submit">Create account</button>
+            <button class="btn blue btn-wide" type="submit">Create account</button>
         </form>
         <p class="auth-foot">Already registered? <a asp-action="Login">Sign in</a></p>
     </div>

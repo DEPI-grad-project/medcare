@@ -3,13 +3,13 @@
     ViewData["Title"] = "Doctor Dashboard";
 }
 <div class="dashboard-header">
-    <div><span class="page-eyebrow">DOCTOR PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your doctor dashboard and the information submitted during registration.</p></div>
-    <span class="pill status-active">@Model.Profile.Status</span>
+    <div><span class="eyebrow">DOCTOR PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your doctor dashboard and the information submitted during registration.</p></div>
+    <span class="ui-status ui-status--active">@Model.Profile.Status</span>
 </div>
-<div class="stat-grid stat-grid-three">
-    <div class="stat-card"><span>Appointments</span><strong>@Model.Appointments.Count</strong><small>Demo records</small></div>
-    <div class="stat-card"><span>Consultation fee</span><strong>@Model.Profile.Fee.ToString("0")</strong><small>EGP</small></div>
-    <div class="stat-card"><span>Appointment duration</span><strong>@Model.Profile.SlotMinutes</strong><small>Minutes</small></div>
+<div class="kgrid mb-4">
+    <div class="kpi k0"><small>Appointments</small><b>@Model.Appointments.Count</b></div>
+    <div class="kpi k1"><small>Consultation fee</small><b>@Model.Profile.Fee.ToString("0") EGP</b></div>
+    <div class="kpi k2"><small>Appointment duration</small><b>@Model.Profile.SlotMinutes min</b></div>
 </div>
 <div class="dashboard-grid">
     <section class="card">

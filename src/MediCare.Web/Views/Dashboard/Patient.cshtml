@@ -3,13 +3,13 @@
     ViewData["Title"] = "Patient Dashboard";
 }
 <div class="dashboard-header">
-    <div><span class="page-eyebrow">PATIENT PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your patient dashboard and health profile.</p></div>
-    <span class="pill status-active">Patient account · Active</span>
+    <div><span class="eyebrow">PATIENT PORTAL</span><h1>Welcome, @Model.Profile.FullName</h1><p class="muted">Your patient dashboard and health profile.</p></div>
+    <span class="ui-status ui-status--active">Patient account · Active</span>
 </div>
-<div class="stat-grid stat-grid-three">
-    <div class="stat-card"><span>Appointments</span><strong>@Model.Appointments.Count</strong><small>Demo records</small></div>
-    <div class="stat-card"><span>Unread notifications</span><strong>@Model.UnreadNotifications</strong><small>In-memory inbox</small></div>
-    <div class="stat-card"><span>Account status</span><strong>Active</strong><small>Fake environment</small></div>
+<div class="kgrid mb-4">
+    <div class="kpi k0"><small>Appointments</small><b>@Model.Appointments.Count</b></div>
+    <div class="kpi k1"><small>Unread notifications</small><b>@Model.UnreadNotifications</b></div>
+    <div class="kpi k2"><small>Account status</small><b>Active</b></div>
 </div>
 <div class="dashboard-grid">
     <section class="card">
