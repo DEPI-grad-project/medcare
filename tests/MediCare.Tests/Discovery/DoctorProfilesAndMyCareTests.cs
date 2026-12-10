@@ -365,4 +365,48 @@ public class DoctorProfilesAndMyCareTests
         Assert.Empty(vm.Prescriptions);
         Assert.Empty(vm.Documents);
     }
+
+    [Fact]
+    public async Task Doctor_profile_returns_500_friendly_error_when_discovery_throws()
+    {
+        var discovery = new StubDiscoveryService { ThrowOnProfile = new InvalidOperationException("Discovery failure") };
+        var controller = CreateDoctorController(discovery, new StubAvailabilityService());
+
+        var action = Assert.IsType<ViewResult>(await controller.Profile(1, CancellationToken.None));
+        var vm = Assert.IsType<DoctorProfilePageViewModel>(action.Model);
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, controller.Response.StatusCode);
+        Assert.NotNull(vm.ErrorTitle);
+        Assert.Null(vm.Doctor);
+    }
+
+    [Fact]
+    public async Task MyCare_filters_by_scope_and_status_while_preserving_summary_counts()
+    {
+        var patients = new StubPatientService
+        {
+            Result = ServiceResult<PatientProfileDto>.Ok(
+                new PatientProfileDto(1, "pat-user-1", "Ahmed Mansour", "ahmed@example.com", "+201000000001", null, "A+", null, null, true))
+        };
+        var appointments = new StubAppointmentService
+        {
+            Items = new[]
+            {
+                new AppointmentDto(1, "MC-10001", 1, "Dr. Salma Hassan", "Cardiology", 1, "Ahmed Mansour", Now.AddDays(2), Now.AddDays(2).AddMinutes(30), AppointmentStatus.Confirmed, AppointmentType.Consultation, null, 450m),
+                new AppointmentDto(2, "MC-10002", 2, "Dr. Nour El-Din", "Pediatrics", 1, "Ahmed Mansour", Now.AddDays(-2), Now.AddDays(-2).AddMinutes(30), AppointmentStatus.Completed, AppointmentType.Consultation, null, 300m),
+                new AppointmentDto(3, "MC-10003", 3, "Dr. Hana Mostafa", "Dermatology", 1, "Ahmed Mansour", Now.AddDays(-1), Now.AddDays(-1).AddMinutes(30), AppointmentStatus.Cancelled, AppointmentType.Consultation, null, 320m)
+            }
+        };
+        var controller = CreateMyCareController(patients, appointments);
+
+        var action = Assert.IsType<ViewResult>(await controller.Index("past", AppointmentStatus.Completed, CancellationToken.None));
+        var vm = Assert.IsType<MyCareIndexViewModel>(action.Model);
+
+        Assert.True(vm.HasFilters);
+        Assert.False(vm.ShowUpcoming);
+        Assert.True(vm.ShowPast);
+        Assert.Equal(1, vm.UpcomingCount);
+        Assert.Equal(2, vm.PastCount);
+        Assert.Equal(new[] { "MC-10002" }, vm.Past.Select(a => a.BookingReference).ToArray());
+    }
 }
