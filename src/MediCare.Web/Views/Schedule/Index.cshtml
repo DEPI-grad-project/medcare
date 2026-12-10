@@ -1,0 +1,187 @@
+﻿@model MediCare.Web.ViewModels.DoctorScheduleViewModel
+
+@{
+    ViewData["Title"] = "My Schedule";
+
+    var days = Enumerable.Range(0, 7)
+        .Select(i => Model.WeekStart.AddDays(i))
+        .ToList();
+}
+
+<div class="page-heading">
+    <div>
+        <span class="page-eyebrow">DOCTOR SPACE</span>
+        <h1>My Schedule</h1>
+        <p class="muted">Manage and review your weekly appointments.</p>
+    </div>
+</div>
+
+@if (TempData["DashboardMessage"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["DashboardMessage"]
+    </div>
+}
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <a class="btn btn-quiet"
+           asp-action="Index"
+           asp-route-week="@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd")">
+            Previous Week
+        </a>
+
+        <h3>
+            @Model.WeekStart.ToString("dd MMM")
+            -
+            @Model.WeekStart.AddDays(6).ToString("dd MMM yyyy")
+        </h3>
+
+        <a class="btn btn-quiet"
+           asp-action="Index"
+           asp-route-week="@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd")">
+            Next Week
+        </a>
+
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Working Hours</th>
+                    <th>Appointments</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var day in days)
+                {
+                    var workingDay = Model.Schedule.Weekly
+                        .FirstOrDefault(x => x.Day == day.DayOfWeek);
+
+                    var appointments = Model.Appointments
+                        .Where(a => a.StartUtc.Date == day.Date)
+                        .OrderBy(a => a.StartUtc)
+                        .ToList();
+
+                    <tr>
+                        <td>
+                            <strong>@day.ToString("dddd")</strong>
+                            <br />
+                            <span class="muted">@day.ToString("dd MMM")</span>
+                        </td>
+
+                        <td>
+                            @if (workingDay == null || workingDay.IsOff)
+                            {
+                                <span class="muted">Day Off</span>
+                            }
+                            else
+                            {
+                                @workingDay.From.ToString(@"hh\:mm")
+                                <span> - </span>
+                                @workingDay.To.ToString(@"hh\:mm")
+                            }
+                        </td>
+
+                        <td>
+                            @if (!appointments.Any())
+                            {
+                                <span class="muted">No appointments</span>
+                            }
+                            else
+                            {
+                                @foreach (var appointment in appointments)
+                                {
+                                    <div class="mb-3 border-bottom pb-3">
+
+                                        <strong>@appointment.PatientName</strong>
+                                        <br />
+
+                                        @appointment.StartUtc.ToString("HH:mm")
+                                        -
+                                        @appointment.EndUtc.ToString("HH:mm")
+
+                                        <br />
+
+                                        <span class="badge bg-secondary">
+                                            @appointment.Status
+                                        </span>
+
+                                        @if (appointment.Status == MediCare.Data.Enums.AppointmentStatus.Pending)
+                                        {
+                                            <div class="d-flex gap-2 mt-2">
+
+                                                <form asp-action="Confirm" method="post">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@appointment.Id" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-success">
+                                                        Confirm
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="Reject" method="post">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@appointment.Id" />
+
+                                                    <input type="hidden"
+                                                           name="reason"
+                                                           value="Rejected by doctor" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-danger">
+                                                        Reject
+                                                    </button>
+                                                </form>
+
+                                            </div>
+                                        }
+                                        else if (appointment.Status == MediCare.Data.Enums.AppointmentStatus.Confirmed)
+                                        {
+                                            <form asp-action="Complete"
+                                                  method="post"
+                                                  class="mt-2">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@appointment.Id" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-primary">
+                                                    Complete
+                                                </button>
+                                            </form>
+                                        }
+                                        else if (appointment.Status == MediCare.Data.Enums.AppointmentStatus.Completed)
+                                        {
+                                            <a asp-controller="VisitRecord"
+                                               asp-action="Create"
+                                               asp-route-appointmentId="@appointment.Id"
+                                               class="btn btn-sm btn-outline-primary mt-2">
+                                                Create Visit Record
+                                            </a>
+                                        }
+
+                                    </div>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
