@@ -209,4 +209,33 @@ public class SmokeTests : IClassFixture<MediCareWebFactory>
         Assert.Contains("ui-kit.css", html);
         Assert.Contains("ui-kit.js", html);
     }
+
+    [Fact]
+    public async Task Dev_role_switcher_is_blocked_in_production()
+    {
+        using var prodFactory = MediCareWebFactory.ForEnvironment("Production");
+        using var client = prodFactory.CreateHttpsClient();
+
+        var response = await client.AsAnonymous().GetAsync("/Dev/Role?role=Patient");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Home_and_doctor_profile_render_prototype_layout_elements()
+    {
+        using var client = _factory.CreateHttpsClient();
+
+        var homeHtml = await (await client.AsAnonymous().GetAsync("/")).Content.ReadAsStringAsync();
+        Assert.Contains("proto-hero", homeHtml);
+        Assert.Contains("proto-ticket", homeHtml);
+        Assert.Contains("doc-arch", homeHtml);
+        Assert.Contains("Available this week", homeHtml);
+
+        var profileHtml = await (await client.AsAnonymous().GetAsync("/DoctorProfiles/Profile/1")).Content.ReadAsStringAsync();
+        Assert.Contains("doc-arch", profileHtml);
+        Assert.Contains("ui-crumb", profileHtml);
+        Assert.Contains("Weekly working hours", profileHtml);
+        Assert.Contains("Available dates", profileHtml);
+    }
 }

@@ -10,7 +10,7 @@
 }
 
 <div class="profile-top">
-    <a class="btn out sm" asp-controller="Home" asp-action="Index">Back to find a doctor</a>
+    <a class="ui-crumb" asp-controller="Home" asp-action="Index">&larr; Back to find a doctor</a>
 </div>
 
 @if (Model.ErrorTitle is not null || Model.Doctor is null)
@@ -28,7 +28,7 @@ else
         <div class="col-12 col-lg-8 d-grid gap-4 align-content-start">
             <section class="ui-card" aria-labelledby="doc-heading">
                 <div class="profile-hero">
-                    <span class="doc-arch" aria-hidden="true">@d.Name.Initials()</span>
+                    <span class="doc-arch" aria-hidden="true"><span>@d.Name.Initials()</span></span>
                     <div class="profile-hero__meta">
                         <span class="ui-status ui-status--approved">Approved specialist</span>
                         <h1 id="doc-heading" class="profile-hero__title">@d.Name</h1>

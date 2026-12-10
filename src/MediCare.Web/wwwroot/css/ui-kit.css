@@ -19,6 +19,9 @@
   --shadow-pop: 0 18px 48px rgba(58, 39, 27, .22);
   --backdrop: rgba(30, 20, 12, .48);
   --ease: cubic-bezier(.2, .7, .2, 1);
+  --blue-d: #173C6D;
+  --sky: #BFD6F0;
+  --caramel: #C99A5B;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -28,6 +31,9 @@
     --muted-2: #A3ADBF;
     --shadow-pop: 0 18px 48px rgba(0, 0, 0, .6);
     --backdrop: rgba(0, 0, 0, .62);
+    --blue-d: #9db0ff;
+    --sky: #2d3a66;
+    --caramel: #fde4a4;
     color-scheme: dark;
   }
 }
@@ -35,7 +41,7 @@
 /* Manual theme (toggle in the top bar). Same values as the prototype's two palettes. */
 :root[data-theme="light"] {
   --sand: #F3EADB; --paper: #FFFDF8; --field: #F7F0E2; --ink: #3A271B; --text: #4A3526; --muted: #8A6F5B;
-  --blue: #1F4E8C; --mist: #E3EDF8; --line: #E3D5BC; --on-blue: #fff;
+  --blue: #1F4E8C; --blue-d: #173C6D; --mist: #E3EDF8; --sky: #BFD6F0; --caramel: #C99A5B; --line: #E3D5BC; --on-blue: #fff;
   --clay: #8A5A34; --latte: #D7BFA0; --brown: #6B4630; --terra: #C96F4A; --on-ink: #FFFFFF;
   --pend: #F1E3C9; --pend-t: #7A4F0A; --err: #F2D5C8; --err-t: #9A3F22; --done: #EADCC3; --ok: #2F7A4F;
   --k0: #1F4E8C; --k1: #D3E3F6; --k2: #D7BFA0; --k3: #EBD5A5; --kt: #3A271B;
@@ -45,7 +51,7 @@
 }
 :root[data-theme="dark"] {
   --sand: #0C0E12; --paper: #171A20; --field: #1F232B; --ink: #EFF1F6; --text: #D5DAE6; --muted: #8D97AA;
-  --blue: #6F8BFF; --mist: #222A47; --line: #2A3040; --on-blue: #0C0E12;
+  --blue: #6F8BFF; --blue-d: #9db0ff; --mist: #222A47; --sky: #2d3a66; --caramel: #fde4a4; --line: #2A3040; --on-blue: #0C0E12;
   --clay: #9db0ff; --latte: #3a4150; --brown: #aab5f8; --terra: #ff7b72; --on-ink: #15171c;
   --pend: #a6ddfa; --pend-t: #14396b; --err: #3a2024; --err-t: #ff8a80; --done: #262b35; --ok: #34b27f;
   --k0: #6f8bff; --k1: #a6ddfa; --k2: #aab5f8; --k3: #fde4a4; --kt: #14171d;
@@ -324,7 +330,9 @@ html:not(.js) .ui-picker-field { display: none; }     /* no scripts: the page of
 .docrow {
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px;
   background: var(--field); border-radius: 22px; padding: 12px 14px; min-width: 0;
+  transition: transform .2s var(--ease);
 }
+.docrow:hover { transform: translateX(4px); }
 .docrow .fi {
   width: 36px; height: 44px; flex: none; border-radius: 8px; background: var(--paper);
   border: 1px solid var(--latte); display: grid; place-items: center;
