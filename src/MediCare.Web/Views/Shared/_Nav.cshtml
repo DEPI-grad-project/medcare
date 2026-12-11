@@ -18,9 +18,9 @@
     else if (User.IsInRole("Doctor"))
     {
         <a class="@(Cls("/Dashboard/Doctor"))" asp-controller="Dashboard" asp-action="Doctor">Doctor dashboard</a>
+        <a class="@(Cls("/Schedule"))" asp-controller="Schedule" asp-action="Index">Schedule</a>
+        <a class="@(Cls("/MyPatients"))" asp-controller="MyPatients" asp-action="Index">Patients</a>   
         <a class="@(Cls("/Notifications"))" asp-controller="Notifications" asp-action="Index">Notifications</a>
-        <a class="tab" href="#">Schedule</a>
-        <a class="tab" href="#">Patients</a>
     }
     else if (User.IsInRole("Admin"))
     {
