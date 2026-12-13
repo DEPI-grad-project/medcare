@@ -56,7 +56,8 @@ public class FakeDoctorProfileService : FakeBase, IDoctorProfileService
         {
             var i = _s.Doctors.FindIndex(d => d.Id == doctorId);
             if (i < 0) return Fail(ErrorCodes.NotFound);
-            _s.Doctors[i] = _s.Doctors[i] with { City = r.City, Hospital = r.Hospital, Bio = r.Bio, Fee = r.Fee, YearsExperience = r.YearsExperience };
+            _s.Doctors[i] = _s.Doctors[i] with { City = r.City, Hospital = r.Hospital, Bio = r.Bio, Fee = r.Fee, YearsExperience = r.YearsExperience,
+                ImageUrl = string.IsNullOrWhiteSpace(r.ProfileImagePath) ? _s.Doctors[i].ImageUrl : r.ProfileImagePath };
             return Ok();
         }
     }

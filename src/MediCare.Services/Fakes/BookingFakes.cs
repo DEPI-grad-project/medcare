@@ -18,7 +18,7 @@ public class FakeDoctorDiscoveryService : FakeBase, IDoctorDiscoveryService
         if (!string.IsNullOrWhiteSpace(f.Name)) q = q.Where(d => d.FullName.Contains(f.Name, StringComparison.OrdinalIgnoreCase));
         if (f.SpecializationId is int sid) q = q.Where(d => d.SpecializationId == sid);
         if (!string.IsNullOrWhiteSpace(f.City)) q = q.Where(d => d.City.Equals(f.City, StringComparison.OrdinalIgnoreCase));
-        var cards = q.Select(d => new DoctorCardDto(d.Id, d.FullName, d.Specialty, d.City, d.Fee, DateTime.UtcNow.Date.AddDays(1).AddHours(9)));
+        var cards = q.Select(d => new DoctorCardDto(d.Id, d.FullName, d.Specialty, d.City, d.Fee, DateTime.UtcNow.Date.AddDays(1).AddHours(9), d.ImageUrl));
         return Ok(Page(cards, f.Page, f.PageSize));
     }
 
@@ -26,7 +26,7 @@ public class FakeDoctorDiscoveryService : FakeBase, IDoctorDiscoveryService
     {
         var d = _s.Doctors.FirstOrDefault(x => x.Id == doctorId && x.Status == DoctorStatus.Approved);
         if (d is null) return Fail<DoctorDetailsDto>(ErrorCodes.NotFound);
-        return Ok(new DoctorDetailsDto(d.Id, d.FullName, d.Specialty, d.City, d.Hospital, d.Bio, d.Fee, d.SlotMinutes, d.YearsExperience, null, _s.Schedules[d.Id].Weekly));
+        return Ok(new DoctorDetailsDto(d.Id, d.FullName, d.Specialty, d.City, d.Hospital, d.Bio, d.Fee, d.SlotMinutes, d.YearsExperience, d.ImageUrl, _s.Schedules[d.Id].Weekly));
     }
 }
 
