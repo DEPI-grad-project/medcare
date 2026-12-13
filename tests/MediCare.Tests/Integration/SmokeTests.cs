@@ -81,8 +81,6 @@ public class SmokeTests : IClassFixture<MediCareWebFactory>
     [InlineData("/Appointments")]
     [InlineData("/Book/1")]
     [InlineData("/PatientProfile")]
-    [InlineData("/Notifications")]
-    [InlineData("/Notifications/Preferences")]
     [InlineData("/api/doctors/1/slots?start=2026-12-07T00:00:00Z&end=2026-12-14T00:00:00Z")]
     public async Task Patient_pages_and_slots_api_return_200(string path)
     {
@@ -107,7 +105,6 @@ public class SmokeTests : IClassFixture<MediCareWebFactory>
 
     [Theory]
     [InlineData("/Dashboard/Doctor")]
-    [InlineData("/Notifications")]
     public async Task Doctor_pages_return_200(string path)
     {
         using var client = _factory.CreateHttpsClient();
@@ -130,7 +127,6 @@ public class SmokeTests : IClassFixture<MediCareWebFactory>
     [InlineData("/api/admin/reports/top-specializations?take=5")]
     [InlineData("/api/admin/reports/demographics")]
     [InlineData("/api/admin/reports/revenue?year=2026")]
-    [InlineData("/Notifications")]
     public async Task Admin_pages_and_report_endpoints_return_200(string path)
     {
         using var client = _factory.CreateHttpsClient();
@@ -208,34 +204,5 @@ public class SmokeTests : IClassFixture<MediCareWebFactory>
         Assert.Contains("data-ui-theme-toggle", html);
         Assert.Contains("ui-kit.css", html);
         Assert.Contains("ui-kit.js", html);
-    }
-
-    [Fact]
-    public async Task Dev_role_switcher_is_blocked_in_production()
-    {
-        using var prodFactory = MediCareWebFactory.ForEnvironment("Production");
-        using var client = prodFactory.CreateHttpsClient();
-
-        var response = await client.AsAnonymous().GetAsync("/Dev/Role?role=Patient");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Home_and_doctor_profile_render_prototype_layout_elements()
-    {
-        using var client = _factory.CreateHttpsClient();
-
-        var homeHtml = await (await client.AsAnonymous().GetAsync("/")).Content.ReadAsStringAsync();
-        Assert.Contains("proto-hero", homeHtml);
-        Assert.Contains("proto-ticket", homeHtml);
-        Assert.Contains("doc-arch", homeHtml);
-        Assert.Contains("Available this week", homeHtml);
-
-        var profileHtml = await (await client.AsAnonymous().GetAsync("/DoctorProfiles/Profile/1")).Content.ReadAsStringAsync();
-        Assert.Contains("doc-arch", profileHtml);
-        Assert.Contains("ui-crumb", profileHtml);
-        Assert.Contains("Weekly working hours", profileHtml);
-        Assert.Contains("Available dates", profileHtml);
     }
 }

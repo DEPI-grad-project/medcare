@@ -13,14 +13,12 @@
         <a class="@(Cls("/MyCare"))" asp-controller="MyCare" asp-action="Index">My care</a>
         <a class="@(Cls("/Prescriptions"))" asp-controller="Prescriptions" asp-action="Index">Prescriptions</a>
         <a class="@(Cls("/PatientProfile"))" asp-controller="PatientProfile" asp-action="Index">My Profile</a>
-        <a class="@(Cls("/Notifications"))" asp-controller="Notifications" asp-action="Index">Notifications</a>
     }
     else if (User.IsInRole("Doctor"))
     {
         <a class="@(Cls("/Dashboard/Doctor"))" asp-controller="Dashboard" asp-action="Doctor">Doctor dashboard</a>
         <a class="@(Cls("/Schedule"))" asp-controller="Schedule" asp-action="Index">Schedule</a>
-        <a class="@(Cls("/MyPatients"))" asp-controller="MyPatients" asp-action="Index">Patients</a>   
-        <a class="@(Cls("/Notifications"))" asp-controller="Notifications" asp-action="Index">Notifications</a>
+        <a class="@(Cls("/MyPatients"))" asp-controller="MyPatients" asp-action="Index">Patients</a>
     }
     else if (User.IsInRole("Admin"))
     {
@@ -29,7 +27,6 @@
         <a class="@(Cls("/Admin/Patients"))" href="/Admin/Patients">Patients</a>
         <a class="@(Cls("/Admin/Appointments"))" href="/Admin/Appointments">Appointments</a>
         <a class="@(Cls("/Admin/Settings"))" href="/Admin/Settings">Settings</a>
-        <a class="@(Cls("/Notifications"))" asp-controller="Notifications" asp-action="Index">Notifications</a>
     }
     else
     {

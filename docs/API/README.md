@@ -42,10 +42,12 @@ Base URL: `https://localhost:7100` locally (`http://localhost:5100`), `https://<
 | GET | `/Dashboard/Doctor` | Doctor | Doctor's day (placeholder until the doctor screens are built). |
 | GET | `/Dashboard/Admin` | Admin | Summary tiles and pending doctors. |
 | POST | `/Dashboard/ApproveDoctor/{id}`, `/Dashboard/RejectDoctor/{id}` | Admin | Quick approve / reject from the dashboard. |
-| GET | `/Notifications` | Signed in | Inbox. Query: `type` (NotificationType), `unreadOnly`, `page`. |
-| POST | `/Notifications/MarkRead/{id}` | Signed in | Marks one read (keeps the filters). |
-| POST | `/Notifications/MarkAllRead` | Signed in | Marks all read. |
-| GET / POST | `/Notifications/Preferences` | Signed in | `InApp`, `Email`, `Sms`, `Reminder`, `ReturnUrl`. |
+| GET | `/Notifications/Recent` | Signed in | Latest 8 notification items plus the unread count for the header bell popover. |
+| POST | `/Notifications/MarkRead` | Signed in | Form body: `id` plus anti-forgery token; marks one notification read and returns the updated unread count. |
+| POST | `/Notifications/MarkAllRead` | Signed in | Anti-forgery token; marks all notifications read and returns unread count `0`. |
+| GET | `/Notifications` | Signed in | Legacy compatibility redirect to the current role dashboard; there is no standalone inbox page. |
+| GET | `/Notifications/Preferences` | Signed in | Legacy compatibility redirect; notification preferences are embedded in Patient My Profile. |
+| POST | `/Notifications/Preferences` | Signed in | Saves `InApp`, `Email`, `Sms`, `Reminder`, and `ReturnUrl` from the My Profile form. |
 | GET | `/Notifications/UnreadCount` | Signed in | JSON `{ "count": 3 }` for the header bell. |
 | WS | `/hubs/notifications` | Signed in | SignalR hub. Server → client method `notify` with `{ title, body }`, sent to one user. |
 
