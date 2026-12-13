@@ -10,7 +10,7 @@
 - Added `PatientProfileController` and the My Profile page.
 - Added `EfNotificationService` for DB inbox, read/unread operations, unread count, preferences, and best-effort channel dispatch through the existing notifier/sender contracts.
 - Added `INotificationFactory` and `NotificationFactory` for appointment and prescription notification payloads.
-- Added Notifications inbox, mark-read/mark-all-read, preferences UI, and unread-count endpoint.
+- Added the notification service, mark-read/mark-all-read actions, preferences UI embedded in My Profile, and unread-count endpoint.
 - Added `appsettings.Development.template.json`; copy it to `appsettings.Development.json` locally to turn on Identity + EF Patient + EF Notifications.
 
 ## Still depends on team members
@@ -18,8 +18,8 @@
 - Doctor profile persistence and status changes still use `IDoctorProfileService`. The current registration in the branch is Leqaa's Fake implementation. New doctor profiles created through Identity therefore remain in the in-memory Fake store until Leqaa supplies and registers the real EF implementation. Existing seeded doctors are present in SQL Server via Ashraf's seed and can be checked against the Fake statuses in the current Development setup.
 - SignalR Hub / real `IRealtimeNotifier` implementation is Mohamed's task. The current `LogRealtimeNotifier` is retained, so inbox persistence works but live browser push is not yet active.
 - Twilio and SendGrid REST adapters are included. They are selected only when their required local User Secrets are present; otherwise `LogSmsSender` and `LogEmailSender` remain active.
-- ReminderWorker depends on Mohamed's upcoming-appointments contract/implementation and is not included in this independent pass.
-- Layout-level bell/Toast integration depends on Natalie/Mohamed; this update provides an authenticated Notifications page and JSON unread-count endpoint without wiring SignalR into the shared layout.
+- ReminderWorker requires the integrated appointment upcoming/reminder-marking contract from Mohamed; the current team Integration source includes the worker and the appointment-side contract, but its end-to-end scheduled delivery still requires a live run.
+- The header bell/Toast integration is shared with Natalie/Mohamed; the notification data endpoints are owned by Malak. The standalone inbox page was later removed in favor of the prototype-style bell popover.
 - Authorization test helper and team-wide route verification should be completed with Natalie when her helper is ready.
 
 ## Local setup
@@ -76,7 +76,7 @@ Fixed / added (all independent of other team members):
 - **Bug fix:** `NotificationFactory` returned no `Link`, so `NotificationFactoryTests` could not pass. Appointment notifications now link to `/Appointments/Details/{id}` and prescriptions to `/Prescriptions/Print/{id}`.
 - **Reminder preference is now enforced.** `EfNotificationService` and `FakeNotificationService` skip `AppointmentReminder` entirely when the user turned reminders off. (Needed by the ReminderWorker later.)
 - **Cairo time.** New `ClinicTime` helper (Africa/Cairo, then Windows "Egypt Standard Time", then UTC fallback). Used by the factory text and the Notifications inbox instead of the server's local time. When the team's shared `IClinicClock` lands, replace the body of `ClinicTime` with a call to it.
-- **My Profile now contains the notification preferences** (the plan lists them on that page). The form is a shared partial (`Views/Notifications/_PreferencesForm.cshtml`) used by both pages, with a safe local `returnUrl`.
+- **My Profile contains notification preferences** (as required by the plan). The form is a shared partial (`Views/Notifications/_PreferencesForm.cshtml`) embedded in My Profile with a safe local `returnUrl`; the standalone preferences view has since been removed.
 - **Server-side profile validation** (`ProfileValidation`): gender and blood-type lists with canonical storage, birth date range, allergies and history length, name/city/license/fee bounds. Used by sign-up and My Profile.
 - **Phone validation shows a field error** (E.164) on Sign Up and My Profile instead of a generic message.
 - **Deactivated patients lose their session.** `SetAccessAsync(false)` rotates the security stamp and `Program.cs` sets `SecurityStampValidatorOptions.ValidationInterval` to 1 minute.
@@ -87,8 +87,8 @@ Shared files touched (review in a small PR): `Program.cs` (one `Configure<Securi
 
 Still intentionally left because they depend on teammates:
 
-- ReminderWorker (needs Mohamed's real `GetUpcomingAsync` / `MarkReminderSentAsync`).
-- SignalR client, Toast and bell counter in `_Layout` (Natalie's layout + Mohamed's Hub). The `/Notifications/UnreadCount` endpoint is ready for the bell.
+- ReminderWorker (uses Mohamed's `GetUpcomingAsync` / `MarkReminderSentAsync`; verify the live scheduled flow in the integrated application).
+- The SignalR client, Toast and bell counter are wired in `_Layout` with Natalie's UI helper and Mohamed's Hub. The 11 Dec UI revision replaces the bell link with a prototype-style dropdown and removes the standalone inbox page.
 - Real `IDoctorProfileService` (Leqaa) and removing the Role Switcher after team-wide login checks.
 - Authorization test cases (with Natalie's `AsRole` helper).
 - Doctor suspension while signed in: handled by the doctor-status owner; patients are covered above.
@@ -103,7 +103,7 @@ Unblocked by the integration build: Mohamed's `NotificationHub` and `SignalRReal
 Added (no existing names, signatures, routes or contracts were changed):
 
 - `Services/Accounts/ReminderWorker.cs` (`BackgroundService`) registered in `AddAccountsFeature`. Every 10 minutes it reads `IAppointmentService.GetUpcomingAsync(window)` (window = Clinic settings `ReminderHours`, 24 when unreadable), finds the patient's user id with `IPatientService.GetProfileAsync`, publishes `factory.ForAppointment(AppointmentReminder, ...)` through `INotificationService.PublishAsync`, then calls `MarkReminderSentAsync`. An in-memory id set prevents repeats if marking fails or the Fake appointment service (which never marks) is active. One failing appointment does not stop the others and is retried on the next pass. Config: `Reminders:Enabled`, `Reminders:IntervalMinutes`, `Reminders:InitialDelaySeconds`.
-- Layout: `_NotificationBell.cshtml` (bell + badge), `wwwroot/js/notifications.js` (SignalR client on `/hubs/notifications`, toast through `MediCareUi.toast`, counter from `/Notifications/UnreadCount`, refreshed on load / every minute / tab focus / reconnect), `wwwroot/css/notifications.css`. `_Layout.cshtml` got three additions only: the stylesheet link, the bell partial, and (signed-in users only) the SignalR CDN script (cdnjs, microsoft-signalr 8.0.0) plus `notifications.js`.
+- Layout: `_NotificationBell.cshtml` (prototype-style bell popover with unread badge and latest notifications), `wwwroot/js/notifications.js` (SignalR client on `/hubs/notifications`, toast through `MediCareUi.toast`, unread count and recent items refreshed on open / every minute / tab focus / reconnect), `wwwroot/css/notifications.css`. `_Layout.cshtml` got three additions only: the stylesheet link, the bell partial, and (signed-in users only) the SignalR CDN script (cdnjs, microsoft-signalr 8.0.0) plus `notifications.js`.
 - Tests: `Accounts/ReminderWorkerTests.cs`, `Accounts/IdentitySignInRulesTests.cs` (Pending / Rejected / Suspended doctor, doctor without profile, suspended patient, patient without profile, user without role, same message for wrong password and unknown email, lockout), `Integration/MalakAuthorizationTests.cs` (unread count anonymous and per role, hub negotiate anonymous and signed in, anti-forgery on state-changing notification/profile actions, signed-in redirect from Login/SignUp, bell and scripts only for signed-in pages).
 - Docs: `docs/UserManual.md` now describes the bell, toast and reminders and the updated integration boundary.
 
@@ -115,3 +115,16 @@ Still depends on others / manual steps:
 - Live SMS/Email delivery needs real provider keys in User Secrets.
 - Not compiled or run here (no `dotnet`): run `dotnet build` and `dotnet test` before pushing. If the cdnjs SignalR version is not available for you, change the version in `_Layout.cshtml` (any 8.0.x).
 
+
+
+## Notification UI revision (11 Dec 2026)
+
+- Replaced the standalone Notifications inbox page with a prototype-style bell popover in the shared header. The popover shows the latest 8 items, category, title, body, timestamp, unread dot/count, and supports marking one item or all items as read.
+- Removed the standalone Notifications and Notification Preferences pages. Notification preferences remain embedded in Patient My Profile through `Views/Notifications/_PreferencesForm.cshtml`.
+- Removed Notifications links from Patient, Doctor, and Admin navigation. The old `/Notifications` URL redirects to the current role dashboard; the old GET `/Notifications/Preferences` redirects to My Profile for patients.
+- Added `/Notifications/Recent` JSON for the popover. Existing `/Notifications/UnreadCount`, SignalR client, and `PublishAsync` persistence remain in place.
+- Updated integration/smoke tests and API documentation for the popover behavior.
+- Manual validation still required: run `dotnet build MediCare.sln` and `dotnet test MediCare.sln`, then launch the Web project and verify the bell opens/closes, list data loads, individual/all-read actions update the badge, and My Profile preferences still save. This environment has no .NET SDK, so a successful compile/test run is not claimed here.
+
+
+UI handoff (11 Dec): the notification experience is now a header popover, not a separate page. The `Views/Notifications/_PreferencesForm.cshtml` partial remains embedded in Patient My Profile.
