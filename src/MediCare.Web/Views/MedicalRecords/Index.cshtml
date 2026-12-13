@@ -1,145 +1,91 @@
-﻿@model MediCare.Web.ViewModels.MedicalRecordsViewModel
+@using MediCare.Web.Infrastructure
+@model MediCare.Web.ViewModels.MedicalRecordsViewModel
 
 @{
     ViewData["Title"] = "Medical Records";
+    var records = (Model.Records ?? Array.Empty<MediCare.Services.Contracts.Dtos.MedicalRecordDto>())
+        .OrderByDescending(r => r.CreatedAtUtc)
+        .ToList();
 }
 
-\<div class="page-heading">
-\<div>         \<span class="page-eyebrow">DOCTOR SPACE\</span>         \<h1>Medical Records\</h1>         \<p class="muted">             Medical history for @Model.PatientName         \</p>     \</div>
-
-```
-<a asp-controller="MyPatients"
-   asp-action="Index"
-   class="btn btn-quiet">
-    Back to My Patients
-</a>
-```
-
-\
+<div class="dp-head">
+    <div>
+        <div class="eyebrow">Doctor space</div>
+        <h1>Medical records.</h1>
+        <p class="dp-head__sub">Medical history for @Model.PatientName</p>
+    </div>
+    <div class="dp-actions">
+        <a asp-controller="MyPatients" asp-action="Index" class="btn soft">← Back to My Patients</a>
+    </div>
 </div>
 
-\<div class="card">
-&#x20;   \<h3>Patient Information\</h3>
-
-```
-<p>
-    <strong>Patient:</strong> @Model.PatientName
-</p>
-
-<p>
-    <strong>Patient ID:</strong> @Model.PatientId
-</p>
-```
-
-\
-</div>
-
-\<div class="card mt-3">
-&#x20;   \<h3>Medical History\</h3>
-
-```
-@if (Model.Records == null || !Model.Records.Any())
-{
-    <p class="muted">No medical records found for this patient.</p>
-}
-else
-{
-    @foreach (var record in Model.Records.OrderByDescending(r => r.CreatedAtUtc))
-    {
-        <div class="border rounded p-3 mb-3">
-
-            <div class="d-flex justify-content-between">
-                <h5>Medical Record #@record.Id</h5>
-
-                <span class="muted">
-                    @record.CreatedAtUtc.ToString("dd MMM yyyy")
-                </span>
+<div class="dp-grid" style="--dp-cols:1fr 2fr">
+    <div class="card dp-card">
+        <h2>Patient information</h2>
+        <div class="dp-person" style="margin-top:14px">
+            <span class="dp-arch" aria-hidden="true"><b>@Model.PatientName.Initials()</b></span>
+            <div>
+                <b style="color:var(--ink);font-size:18px">@Model.PatientName</b><br />
+                <small class="muted">Patient ID @Model.PatientId</small>
             </div>
+        </div>
+        <div class="dp-vit">
+            <div><small>Records</small><b>@records.Count</b></div>
+        </div>
+    </div>
 
-            <p>
-                <strong>Symptoms:</strong>
-                @(string.IsNullOrWhiteSpace(record.Symptoms)
-                    ? "Not provided"
-                    : record.Symptoms)
-            </p>
+    <div class="dp-stack">
+        @if (records.Count == 0)
+        {
+            <div class="card dp-card">
+                <h2>Medical history</h2>
+                <p class="dp-empty">No medical records found for this patient.</p>
+            </div>
+        }
 
-            <p>
-                <strong>Diagnosis:</strong>
-                @record.Diagnosis
-            </p>
-
-            <p>
-                <strong>Treatment Notes:</strong>
-                @(string.IsNullOrWhiteSpace(record.TreatmentNotes)
-                    ? "Not provided"
-                    : record.TreatmentNotes)
-            </p>
-
-            <hr />
-
-            <h5>Medical Documents</h5>
-
-            @if (record.Documents == null || !record.Documents.Any())
-            {
-                <p class="muted">No documents uploaded.</p>
-            }
-            else
-            {
-                @foreach (var document in record.Documents)
-                {
-                    <div class="mb-2">
-                        <span>@document.FileName</span>
-                        <span class="muted">
-                            (@(document.SizeBytes / 1024) KB)
-                        </span>
-                    </div>
-                }
-            }
-
-            <form asp-controller="MedicalDocuments"
-                  asp-action="Upload"
-                  method="post"
-                  enctype="multipart/form-data"
-                  class="mt-3">
-
-                @Html.AntiForgeryToken()
-
-                <input type="hidden"
-                       name="recordId"
-                       value="@record.Id" />
-
-                <div class="mb-3">
-                    <label class="form-label">
-                        Upload Medical Document
-                    </label>
-
-                    <input type="file"
-                           name="file"
-                           class="form-control"
-                           accept=".pdf,.jpg,.jpeg,.png"
-                           required />
+        @foreach (var record in records)
+        {
+            <article class="card dp-card">
+                <div class="dp-person">
+                    <h2 style="margin:0">Record #@record.Id</h2>
+                    <span class="muted" style="margin-left:auto">@record.CreatedAtUtc.ToString("dd MMM yyyy")</span>
                 </div>
 
-                <button type="submit"
-                        class="btn btn-sm btn-success">
-                    Upload Document
-                </button>
-            </form>
+                <div class="list" style="margin-top:14px">
+                    <div class="it"><div><b>Symptoms</b><small>@(string.IsNullOrWhiteSpace(record.Symptoms) ? "Not provided" : record.Symptoms)</small></div></div>
+                    <div class="it"><div><b>Diagnosis</b><small>@record.Diagnosis</small></div></div>
+                    <div class="it"><div><b>Treatment notes</b><small>@(string.IsNullOrWhiteSpace(record.TreatmentNotes) ? "Not provided" : record.TreatmentNotes)</small></div></div>
+                </div>
 
-            <hr />
+                <h3 style="font-size:20px;margin:20px 0 4px">Medical documents</h3>
+                @if (record.Documents == null || !record.Documents.Any())
+                {
+                    <p class="dp-empty">No documents uploaded.</p>
+                }
+                else
+                {
+                    <div class="list">
+                        @foreach (var document in record.Documents)
+                        {
+                            <div class="it">
+                                <div><b>@document.FileName</b><small>@(document.SizeBytes / 1024) KB</small></div>
+                            </div>
+                        }
+                    </div>
+                }
 
-            <a asp-controller="DoctorPrescriptions"
-               asp-action="Create"
-               asp-route-medicalRecordId="@record.Id"
-               asp-route-patientId="@Model.PatientId"
-               class="btn btn-sm btn-primary mt-2">
-                Create Prescription
-            </a>
-
-        </div>
-    }
-}
-```
-
-\
+                <form asp-controller="MedicalDocuments" asp-action="Upload" method="post" enctype="multipart/form-data" style="margin-top:16px">
+                    <input type="hidden" name="recordId" value="@record.Id" />
+                    <label class="lbl" for="file-@record.Id">Upload medical document</label>
+                    <input class="inp" id="file-@record.Id" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required />
+                    <div class="dp-actions">
+                        <button type="submit" class="btn blue sm">Upload document</button>
+                        <a asp-controller="DoctorPrescriptions" asp-action="Create"
+                           asp-route-medicalRecordId="@record.Id" asp-route-patientId="@Model.PatientId"
+                           class="btn dark sm">Create prescription</a>
+                    </div>
+                </form>
+            </article>
+        }
+    </div>
 </div>
