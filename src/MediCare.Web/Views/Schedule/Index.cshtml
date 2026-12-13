@@ -1,0 +1,164 @@
+@using MediCare.Data.Enums
+@model MediCare.Web.ViewModels.DoctorScheduleViewModel
+
+@{
+    ViewData["Title"] = "My Schedule";
+
+    var days = Enumerable.Range(0, 7)
+        .Select(i => Model.WeekStart.AddDays(i))
+        .ToList();
+    var today = DateTime.UtcNow.Date;
+    var weekAppointments = Model.Appointments
+        .Where(a => a.StartUtc.Date >= days[0].Date && a.StartUtc.Date <= days[6].Date)
+        .ToList();
+    var pending = weekAppointments.Count(a => a.Status == AppointmentStatus.Pending);
+    var confirmed = weekAppointments.Count(a => a.Status == AppointmentStatus.Confirmed);
+    var completed = weekAppointments.Count(a => a.Status == AppointmentStatus.Completed);
+}
+
+<div class="dp-head">
+    <div>
+        <div class="eyebrow">Week of @Model.WeekStart.ToString("dd MMM")</div>
+        <h1>Schedule.</h1>
+        <p class="dp-head__sub">@Model.WeekStart.ToString("dd MMM") – @Model.WeekStart.AddDays(6).ToString("dd MMM yyyy")</p>
+    </div>
+    <div class="dp-actions">
+        <a class="btn soft sm" asp-action="Index" asp-route-week="@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd")">← Previous week</a>
+        <a class="btn out sm" asp-action="Index">This week</a>
+        <a class="btn soft sm" asp-action="Index" asp-route-week="@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd")">Next week →</a>
+    </div>
+</div>
+
+@if (TempData["DashboardMessage"] != null)
+{
+    <div class="dp-note" role="status">@TempData["DashboardMessage"]</div>
+}
+
+<div class="dp-grid" style="--dp-cols:1.6fr 1fr">
+    <div class="card dp-card">
+        <div class="dp-days">
+            @foreach (var day in days)
+            {
+                var workingDay = Model.Schedule.Weekly.FirstOrDefault(x => x.Day == day.DayOfWeek);
+                var isOff = workingDay == null || workingDay.IsOff;
+                var appointments = Model.Appointments
+                    .Where(a => a.StartUtc.Date == day.Date)
+                    .OrderBy(a => a.StartUtc)
+                    .ToList();
+
+                <section class="dp-day @(day.Date == today ? "dp-day--today" : "") @(isOff ? "dp-day--off" : "")"
+                         aria-label="@day.ToString("dddd dd MMMM")">
+                    <div class="dp-day__tag">
+                        <small>@day.ToString("ddd")</small>
+                        <b>@day.ToString("dd")</b>
+                        <em>@day.ToString("MMM")</em>
+                    </div>
+
+                    <div class="dp-day__body">
+                        @if (!appointments.Any())
+                        {
+                            <p class="dp-free">@(isOff ? "Day off" : "No appointments")</p>
+                        }
+                        else
+                        {
+                            @foreach (var appointment in appointments)
+                            {
+                                <article class="dp-appt">
+                                    <div class="dp-appt__who">
+                                        <b>@appointment.PatientName</b>
+                                        <small>@appointment.StartUtc.ToString("HH:mm") – @appointment.EndUtc.ToString("HH:mm")</small>
+                                    </div>
+                                    <span class="@("dp-st dp-st--" + appointment.Status)">@appointment.Status</span>
+
+                                    <div class="dp-appt__acts">
+                                        @if (appointment.Status == AppointmentStatus.Pending)
+                                        {
+                                            <form asp-action="Confirm" method="post">
+                                                <input type="hidden" name="id" value="@appointment.Id" />
+                                                <button type="submit" class="btn blue sm">Confirm</button>
+                                            </form>
+                                            <form asp-action="Reject" method="post">
+                                                <input type="hidden" name="id" value="@appointment.Id" />
+                                                <input type="hidden" name="reason" value="Rejected by doctor" />
+                                                <button type="submit" class="btn danger sm">Reject</button>
+                                            </form>
+                                        }
+                                        else if (appointment.Status == AppointmentStatus.Confirmed)
+                                        {
+                                            <form asp-action="Complete" method="post">
+                                                <input type="hidden" name="id" value="@appointment.Id" />
+                                                <button type="submit" class="btn dark sm">Complete</button>
+                                            </form>
+                                        }
+                                        else if (appointment.Status == AppointmentStatus.Completed)
+                                        {
+                                            <a asp-controller="VisitRecord"
+                                               asp-action="Create"
+                                               asp-route-appointmentId="@appointment.Id"
+                                               class="btn soft sm">Create visit record</a>
+                                        }
+                                    </div>
+                                </article>
+                            }
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    </div>
+
+    <div class="dp-stack">
+        <div class="card dp-card">
+            <h2>This week</h2>
+            <div class="dp-kpis">
+                <div><small>Pending</small><b>@pending</b></div>
+                <div><small>Confirmed</small><b>@confirmed</b></div>
+                <div><small>Completed</small><b>@completed</b></div>
+            </div>
+        </div>
+
+        <div class="card dp-card">
+            <h2>Working hours</h2>
+            <div class="dp-hours__list">
+                @foreach (var day in days)
+                {
+                    var workingDay = Model.Schedule.Weekly.FirstOrDefault(x => x.Day == day.DayOfWeek);
+                    var isOff = workingDay == null || workingDay.IsOff;
+                    <div class="dp-hours @(isOff ? "dp-hours--off" : "") @(day.Date == today ? "dp-hours--today" : "")">
+                        <div>
+                            <b>@day.ToString("dddd")</b>
+                            <small>
+                                @if (isOff)
+                                {
+                                    @:Day off
+                                }
+                                else
+                                {
+                                    @(workingDay!.From.ToString(@"hh\:mm") + " – " + workingDay.To.ToString(@"hh\:mm"))
+                                }
+                            </small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.Schedule.Vacations.Count > 0)
+        {
+            <div class="card dp-card">
+                <h2>Vacation days</h2>
+                <div class="dp-hours__list">
+                    @foreach (var v in Model.Schedule.Vacations.OrderBy(x => x.From))
+                    {
+                        <div class="dp-hours">
+                            <div>
+                                <b>@v.From.ToString("dd MMM yyyy") – @v.To.ToString("dd MMM yyyy")</b>
+                                <small>Hidden from patient booking</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
