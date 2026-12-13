@@ -23,14 +23,49 @@
         <div class="eyebrow">Mansoura &amp; Cairo · @doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") · open today</div>
         <h1>Care that<em>keeps time.</em></h1>
         <p class="proto-hero__sub">Find a doctor, pick a time that fits your day, and keep every record in one place.</p>
+        <form method="get" action="/" class="proto-ticket home-search" role="search" data-ui-busy>
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6">
+                    <label class="ui-label" for="f-name">Doctor name</label>
+                    <input id="f-name" class="ui-input" type="search" name="Name" value="@Model.Filter.Name" maxlength="100" autocomplete="off" placeholder="For example, Salma" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    @* Without scripts the picker is hidden and this select is used. It comes first so its value is the one the form reads. *@
+                    <noscript>
+                        <label class="ui-label" for="f-specialty-fallback">Specialty (without scripts)</label>
+                        <select id="f-specialty-fallback" class="ui-input" name="SpecializationId">
+                            <option value="">All specialties</option>
+                            @foreach (var s in Model.Specializations)
+                            {
+                                <option value="@s.Id" selected="@(Model.Filter.SpecializationId == s.Id)">@s.Name</option>
+                            }
+                        </select>
+                    </noscript>
+                    @await Html.PartialAsync("_UiPicker", new UiPickerModel("pick-specialty", "Choose a specialty", "SpecializationId", "Specialty", specialties, Model.Filter.SpecializationId?.ToString()))
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label class="ui-label" for="f-city">City</label>
+                    <input id="f-city" class="ui-input" type="search" name="City" value="@Model.Filter.City" maxlength="100" autocomplete="off" placeholder="For example, Cairo" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label class="ui-label" for="f-date">Available on</label>
+                    <input id="f-date" class="ui-input" type="date" name="Date" value="@(Model.Filter.Date?.ToString("yyyy-MM-dd"))" min="@clinicToday" />
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn dark flex-fill">Find a doctor</button>
+                    @if (Model.HasFilters)
+                    {
+                        <a class="btn soft" href="/">Clear</a>
+                    }
+                </div>
+            </div>
+        </form>
     </div>
     <div class="proto-hphoto" aria-hidden="true">
-        <div class="proto-hphoto__frame" style="position: relative; overflow: hidden;">
+        <div class="proto-hphoto__frame@(string.IsNullOrWhiteSpace(heroImageUrl) ? "" : " proto-hphoto__frame--photo")">
             @if (!string.IsNullOrWhiteSpace(heroImageUrl))
             {
-                <img src="@heroImageUrl"
-                     alt=""
-                     style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit;" />
+                <img class="proto-hphoto__img" src="@heroImageUrl" alt="" />
             }
             else
             {
@@ -43,9 +78,7 @@
 
             @if (!string.IsNullOrWhiteSpace(secondaryImageUrl))
             {
-                <img src="@secondaryImageUrl"
-                     alt=""
-                     style="position: absolute; bottom: 12px; right: 12px; width: 72px; height: 72px; object-fit: cover; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.15);" />
+                <img class="proto-hphoto__thumb" src="@secondaryImageUrl" alt="" />
             }
         </div>
         @if (nextAvailable != default)
@@ -59,44 +92,6 @@
         <div class="proto-chipf proto-chipf--right"><i></i>@doctors.Total @(doctors.Total == 1 ? "doctor" : "doctors") available</div>
     </div>
 </section>
-
-<form method="get" action="/" class="proto-ticket home-search" role="search" data-ui-busy>
-    <div class="row g-3 align-items-end">
-        <div class="col-12 col-md-6 col-lg-3">
-            <label class="ui-label" for="f-name">Doctor name</label>
-            <input id="f-name" class="ui-input" type="search" name="Name" value="@Model.Filter.Name" maxlength="100" autocomplete="off" placeholder="For example, Salma" />
-        </div>
-        <div class="col-12 col-md-6 col-lg-3">
-            @* Without scripts the picker is hidden and this select is used. It comes first so its value is the one the form reads. *@
-            <noscript>
-                <label class="ui-label" for="f-specialty-fallback">Specialty (without scripts)</label>
-                <select id="f-specialty-fallback" class="ui-input" name="SpecializationId">
-                    <option value="">All specialties</option>
-                    @foreach (var s in Model.Specializations)
-                    {
-                        <option value="@s.Id" selected="@(Model.Filter.SpecializationId == s.Id)">@s.Name</option>
-                    }
-                </select>
-            </noscript>
-            @await Html.PartialAsync("_UiPicker", new UiPickerModel("pick-specialty", "Choose a specialty", "SpecializationId", "Specialty", specialties, Model.Filter.SpecializationId?.ToString()))
-        </div>
-        <div class="col-12 col-md-6 col-lg-2">
-            <label class="ui-label" for="f-city">City</label>
-            <input id="f-city" class="ui-input" type="search" name="City" value="@Model.Filter.City" maxlength="100" autocomplete="off" placeholder="For example, Cairo" />
-        </div>
-        <div class="col-12 col-md-6 col-lg-2">
-            <label class="ui-label" for="f-date">Available on</label>
-            <input id="f-date" class="ui-input" type="date" name="Date" value="@(Model.Filter.Date?.ToString("yyyy-MM-dd"))" min="@clinicToday" />
-        </div>
-        <div class="col-12 col-lg-2 d-flex gap-2">
-            <button type="submit" class="btn dark flex-fill">Find a doctor</button>
-            @if (Model.HasFilters)
-            {
-                <a class="btn soft" href="/">Clear</a>
-            }
-        </div>
-    </div>
-</form>
 
 <section aria-labelledby="results-heading">
     <div class="proto-sec-h">
@@ -125,10 +120,10 @@
                 <li>
                     <article class="ui-card doc-card">
                         <div class="doc-card__top">
-                            <span class="doc-arch" aria-hidden="true" style="overflow: hidden;">
+                            <span class="doc-arch" aria-hidden="true">
                                 @if (!string.IsNullOrWhiteSpace(d.ImageUrl))
                                 {
-                                    <img src="@d.ImageUrl" alt="@d.Name" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+                                    <img class="doc-arch__img" src="@d.ImageUrl" alt="" />
                                 }
                                 else
                                 {
