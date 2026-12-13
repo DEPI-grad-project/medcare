@@ -123,6 +123,51 @@ public class MyCareController : Controller
         }
     }
 
+    /// <summary>
+    /// Secure document download for the signed-in patient.
+    /// The document must belong to one of this patient's own medical records; anything else returns 404
+    /// (not 403) so other patients' document ids cannot be probed.
+    /// </summary>
+    [HttpGet("/MyCare/Documents/{documentId:int}")]
+    public async Task<IActionResult> DownloadDocument(int documentId, CancellationToken ct = default)
+    {
+        try
+        {
+            var profile = User.GetPatientId() is int patientId
+                ? await _patients.GetProfileAsync(patientId, ct)
+                : await _patients.GetByUserIdAsync(User.GetUserId() ?? "", ct);
+
+            if (!profile.Success || profile.Data is null)
+                return NotFound();
+
+            // Ownership check: the document id must appear in this patient's own records.
+            var records = await _records.GetByPatientAsync(profile.Data.Id, ct);
+            if (!records.Any(r => r.Documents.Any(d => d.Id == documentId)))
+                return NotFound();
+
+            var result = await _records.GetDocumentAsync(documentId, ct);
+            if (!result.Success || result.Data is null)
+                return NotFound();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (FileNotFoundException ex)
+        {
+            _log.LogWarning(ex, "Stored file for document {DocumentId} is missing from storage", documentId);
+            return NotFound();
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Failed to download document {DocumentId}", documentId);
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
+    }
+
     private async Task<(IReadOnlyList<MedicalRecordDto> Records, string? Error)> LoadRecordsAsync(int patientId, CancellationToken ct)
     {
         try

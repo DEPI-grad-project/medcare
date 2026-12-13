@@ -43,8 +43,13 @@ public class VisitRecordController : Controller
             return NotFound();
         }
 
-        if (appointment.Data.Status != MediCare.Data.Enums.AppointmentStatus.Confirmed)
-            return BadRequest("Only confirmed appointments can have a visit record.");
+        //if (appointment.Data.Status != MediCare.Data.Enums.AppointmentStatus.Confirmed)
+        //    return BadRequest("Only confirmed appointments can have a visit record.");
+        if (appointment.Data.Status != MediCare.Data.Enums.AppointmentStatus.Completed)
+        {
+            TempData["DashboardMessage"] = "Complete the appointment before adding a visit record.";
+            return RedirectToAction("Index", "Schedule");
+        }
 
         var model = new VisitRecordViewModel
         {

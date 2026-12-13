@@ -57,10 +57,10 @@
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-        "We could not load your care summary",
-        Model.Error,
-        "Try again",
-        retryUrl))
+                "We could not load your care summary",
+                Model.Error,
+                "Try again",
+                retryUrl))
 }
 else
 {
@@ -127,8 +127,8 @@ else
             @if (Model.Upcoming.Count == 0)
             {
                 @await Html.PartialAsync("_UiState", Model.HasFilters
-                    ? UiStateModel.Empty("No upcoming appointments match your filter", "Clear your filter to see all upcoming visits.", "Clear filters", "/MyCare")
-                    : UiStateModel.Empty("No upcoming appointments", "When you book a visit with an approved doctor, it will appear here.", "Find a doctor", "/"))
+                        ? UiStateModel.Empty("No upcoming appointments match your filter", "Clear your filter to see all upcoming visits.", "Clear filters", "/MyCare")
+                        : UiStateModel.Empty("No upcoming appointments", "When you book a visit with an approved doctor, it will appear here.", "Find a doctor", "/"))
             }
             else
             {
@@ -188,8 +188,8 @@ else
             @if (Model.Past.Count == 0)
             {
                 @await Html.PartialAsync("_UiState", Model.HasFilters
-                    ? UiStateModel.Empty("No past appointments match your filter", "Clear your filter to see your appointment history.", "Clear filters", "/MyCare")
-                    : UiStateModel.Empty("No past appointments yet", "Completed, cancelled and earlier visits will appear here."))
+                        ? UiStateModel.Empty("No past appointments match your filter", "Clear your filter to see your appointment history.", "Clear filters", "/MyCare")
+                        : UiStateModel.Empty("No past appointments yet", "Completed, cancelled and earlier visits will appear here."))
             }
             else
             {
@@ -244,16 +244,16 @@ else
                 @if (Model.RecordsError is not null)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-                        "We could not load your medical records",
-                        Model.RecordsError,
-                        "Try again",
-                        retryUrl))
+                             "We could not load your medical records",
+                             Model.RecordsError,
+                             "Try again",
+                             retryUrl))
                 }
                 else if (Model.MedicalRecords.Count == 0)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Empty(
-                        "No medical records yet",
-                        "Visit diagnoses, symptoms and treatment notes from completed appointments will appear here."))
+                             "No medical records yet",
+                             "Visit diagnoses, symptoms and treatment notes from completed appointments will appear here."))
                 }
                 else
                 {
@@ -262,8 +262,8 @@ else
                         {
                             var recordTime = Clock.ToClinicTime(record.CreatedAtUtc);
                             var doctorLabel = Model.DoctorNames.TryGetValue(record.DoctorId, out var dName)
-                                ? dName
-                                : $"Doctor #{record.DoctorId}";
+                            ? dName
+                            : $"Doctor #{record.DoctorId}";
 
                             <article class="ui-card ui-card--flat record-card">
                                 <div class="record-card__head">
@@ -305,16 +305,16 @@ else
                 @if (Model.PrescriptionsError is not null)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-                        "We could not load your prescriptions",
-                        Model.PrescriptionsError,
-                        "Try again",
-                        retryUrl))
+                             "We could not load your prescriptions",
+                             Model.PrescriptionsError,
+                             "Try again",
+                             retryUrl))
                 }
                 else if (Model.Prescriptions.Count == 0)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Empty(
-                        "No prescriptions yet",
-                        "Prescriptions issued after your visits will appear here."))
+                             "No prescriptions yet",
+                             "Prescriptions issued after your visits will appear here."))
                 }
                 else
                 {
@@ -346,16 +346,16 @@ else
                 @if (Model.RecordsError is not null)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-                        "We could not load your documents",
-                        Model.RecordsError,
-                        "Try again",
-                        retryUrl))
+                             "We could not load your documents",
+                             Model.RecordsError,
+                             "Try again",
+                             retryUrl))
                 }
                 else if (Model.Documents.Count == 0)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Empty(
-                        "No documents uploaded yet",
-                        "Attachments such as lab results or scans added by your doctor will appear here."))
+                             "No documents uploaded yet",
+                             "Attachments such as lab results or scans added by your doctor will appear here."))
                 }
                 else
                 {
@@ -369,17 +369,16 @@ else
                                     <strong>@doc.FileName</strong>
                                     <small class="muted">@doc.DoctorLabel · @docLocal.ToString("d MMM yyyy", CultureInfo.InvariantCulture) · @FormatSize(doc.SizeBytes)</small>
                                 </div>
-                                <button type="button"
-                                        class="btn soft sm"
-                                        disabled
-                                        aria-disabled="true"
-                                        title="Secure file download awaits the document ownership service.">
+                                <a class="btn soft sm"
+                                   asp-controller="MyCare"
+                                   asp-action="DownloadDocument"
+                                   asp-route-documentId="@doc.Id"
+                                   aria-label="Download @doc.FileName">
                                     Download
-                                </button>
+                                </a>
                             </div>
                         }
                     </div>
-                    <p class="muted small mt-3 mb-0">Secure document downloads are protected by service-level ownership verification and will activate once the document endpoint is wired.</p>
                 }
             </section>
         </div>
