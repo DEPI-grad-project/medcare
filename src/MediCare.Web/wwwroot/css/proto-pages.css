@@ -2,30 +2,52 @@
    Presentation only: no markup contract with controllers or services lives here. */
 
 /* ---- Home: search ticket inside the hero, photo frame, doctor grid ------------------------------ */
-.proto-hero { align-items: center; }
-.proto-hero .proto-ticket { margin: 0; max-width: 640px; padding: 18px 22px; }
+.proto-hero { align-items: center; gap: 30px; min-height: 410px; }
+.proto-hero .proto-ticket {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px 18px; align-items: end;
+  margin: 0; max-width: 740px; padding: 18px 22px 18px 28px;
+}
+.fld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .proto-hero .proto-ticket .ui-label {
-  font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--clay); margin-bottom: 2px;
+  font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--clay); font-weight: 700; margin: 0 0 2px;
 }
-.proto-hero .proto-ticket .ui-input {
+.proto-hero .proto-ticket .ui-input,
+.proto-hero .proto-ticket .ui-picker-trigger {
   background: transparent; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0;
-  padding: 6px 0; font-weight: 600; color: var(--ink);
+  padding: 6px 2px; min-height: 36px; font-size: 15px; font-weight: 600; color: var(--ink);
 }
-.proto-hero .proto-ticket .ui-input:focus { border-bottom-color: var(--blue); outline: 0; }
-.proto-hphoto { min-height: 360px; }
-.proto-hphoto__frame { height: 360px; position: relative; overflow: hidden; }
+.proto-hero .proto-ticket .ui-input:focus,
+.proto-hero .proto-ticket .ui-picker-trigger:focus-visible { border-bottom-color: var(--blue); outline: 0; }
+.proto-ticket__actions { display: flex; gap: 8px; align-items: center; }
+.proto-ticket__actions .btn { white-space: nowrap; }
+.proto-hphoto { min-height: 380px; }
+.proto-hphoto__frame { height: 400px; position: relative; overflow: hidden; border-radius: 36px; }
 .proto-hphoto__frame--photo { padding: 0; border: 0; }
 .proto-hphoto__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
 .proto-hphoto__thumb {
   position: absolute; right: 14px; top: 14px; width: 76px; height: 76px; object-fit: cover;
   border-radius: 20px; border: 3px solid var(--paper); box-shadow: var(--shadow);
 }
-.proto-hphoto .proto-chipf--left { left: 14px; bottom: -12px; }
-.proto-hphoto .proto-chipf--right { right: 14px; top: auto; bottom: -12px; }
-.home-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.doc-arch { position: relative; overflow: hidden; }
+.proto-hphoto .proto-chipf--left { left: 14px; bottom: -10px; }
+.proto-hphoto .proto-chipf--right { right: 14px; top: auto; bottom: -10px; }
+.proto-sec-h { margin: 26px 0 16px; }
+.proto-sec-h h2 { font-size: 28px; }
+.home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.doc-arch { position: relative; overflow: hidden; width: 88px; height: 104px; border-radius: 44px 44px 0 0; }
 .doc-arch__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-@media (max-width: 960px) { .proto-hphoto, .proto-hphoto__frame { min-height: 240px; height: 240px; } }
+@media (max-width: 1180px) {
+  .proto-hero .proto-ticket { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proto-ticket__actions { grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .proto-hero { min-height: 0; }
+  .proto-hphoto, .proto-hphoto__frame { min-height: 240px; height: 240px; }
+}
+@media (max-width: 640px) {
+  .proto-hero .proto-ticket { grid-template-columns: 1fr; padding: 18px 20px; }
+  .home-grid { grid-template-columns: 1fr; }
+}
 
 /* ---- Shared page pieces ------------------------------------------------------------------------ */
 .dp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin: 4px 0 6px; }
