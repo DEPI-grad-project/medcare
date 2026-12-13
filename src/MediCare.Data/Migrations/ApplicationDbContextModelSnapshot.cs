@@ -186,13 +186,15 @@ namespace MediCare.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("HeroImagePath")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<int>("ReminderHours")
                         .HasColumnType("int");
 
                     b.Property<string>("SecondaryImagePath")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<bool>("SmsEnabled")
                         .HasColumnType("bit");

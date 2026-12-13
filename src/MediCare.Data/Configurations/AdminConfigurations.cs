@@ -21,5 +21,7 @@ public class ClinicSettingsConfiguration : IEntityTypeConfiguration<ClinicSettin
     {
         b.HasKey(c => c.Id);
         b.Property(c => c.ClinicName).HasMaxLength(150).IsRequired();
+        b.Property(c => c.HeroImagePath).HasMaxLength(300);
+        b.Property(c => c.SecondaryImagePath).HasMaxLength(300);
     }
 }
