@@ -13,6 +13,9 @@
         .OrderBy(x => x.NextSlotUtc)
         .Select(x => x.NextSlotUtc!.Value)
         .FirstOrDefault();
+
+    var heroImageUrl = ViewBag.HeroImageUrl as string;
+    var secondaryImageUrl = ViewBag.SecondaryImageUrl as string;
 }
 
 <section class="proto-hero" aria-label="Welcome">
@@ -22,12 +25,28 @@
         <p class="proto-hero__sub">Find a doctor, pick a time that fits your day, and keep every record in one place.</p>
     </div>
     <div class="proto-hphoto" aria-hidden="true">
-        <div class="proto-hphoto__frame">
-            <span class="proto-arch proto-arch--sm"></span>
-            <span class="proto-arch proto-arch--lg">
-                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            </span>
-            <span class="proto-arch proto-arch--md"></span>
+        <div class="proto-hphoto__frame" style="position: relative; overflow: hidden;">
+            @if (!string.IsNullOrWhiteSpace(heroImageUrl))
+            {
+                <img src="@heroImageUrl"
+                     alt=""
+                     style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit;" />
+            }
+            else
+            {
+                <span class="proto-arch proto-arch--sm"></span>
+                <span class="proto-arch proto-arch--lg">
+                    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+                </span>
+                <span class="proto-arch proto-arch--md"></span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(secondaryImageUrl))
+            {
+                <img src="@secondaryImageUrl"
+                     alt=""
+                     style="position: absolute; bottom: 12px; right: 12px; width: 72px; height: 72px; object-fit: cover; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.15);" />
+            }
         </div>
         @if (nextAvailable != default)
         {
@@ -95,8 +114,8 @@
     else if (doctors.Items.Count == 0)
     {
         @await Html.PartialAsync("_UiState", Model.HasFilters
-            ? UiStateModel.Empty("No doctors match your search", "Try another specialty, a nearby city or a different day.", "Clear search", "/")
-            : UiStateModel.Empty("No doctors are listed yet", "Approved doctors will appear here. Please check back soon."))
+                ? UiStateModel.Empty("No doctors match your search", "Try another specialty, a nearby city or a different day.", "Clear search", "/")
+                : UiStateModel.Empty("No doctors are listed yet", "Approved doctors will appear here. Please check back soon."))
     }
     else
     {
@@ -106,7 +125,16 @@
                 <li>
                     <article class="ui-card doc-card">
                         <div class="doc-card__top">
-                            <span class="doc-arch" aria-hidden="true"><span>@d.Name.Initials()</span></span>
+                            <span class="doc-arch" aria-hidden="true" style="overflow: hidden;">
+                                @if (!string.IsNullOrWhiteSpace(d.ImageUrl))
+                                {
+                                    <img src="@d.ImageUrl" alt="@d.Name" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+                                }
+                                else
+                                {
+                                    <span>@d.Name.Initials()</span>
+                                }
+                            </span>
                             <div>
                                 <h3 class="doc-card__name">@d.Name</h3>
                                 <p class="doc-card__spec muted">@d.Specialty, @d.City</p>

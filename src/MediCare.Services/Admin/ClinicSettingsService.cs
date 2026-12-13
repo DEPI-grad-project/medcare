@@ -30,10 +30,14 @@ public class ClinicSettingsService : IClinicSettingsService
         row.EmailEnabled = dto.EmailEnabled;
         row.ApproveDoctorsManually = dto.ApproveDoctorsManually;
         row.AllowDarkMode = dto.AllowDarkMode;
+        row.HeroImagePath = dto.HeroImageUrl;
+        row.SecondaryImagePath = dto.SecondaryImageUrl;
+
         await _uow.CompleteAsync(ct);
         return ServiceResult.Ok();
     }
 
     private static ClinicSettingsDto ToDto(ClinicSettings s) =>
-        new(s.ClinicName, s.DefaultSlotMinutes, s.ReminderHours, s.SmsEnabled, s.EmailEnabled, s.ApproveDoctorsManually, s.AllowDarkMode);
+        new(s.ClinicName, s.DefaultSlotMinutes, s.ReminderHours, s.SmsEnabled, s.EmailEnabled,
+            s.ApproveDoctorsManually, s.AllowDarkMode, s.HeroImagePath, s.SecondaryImagePath);
 }

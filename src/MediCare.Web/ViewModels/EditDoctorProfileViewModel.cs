@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace MediCare.Web.ViewModels;
 
@@ -16,4 +17,8 @@ public class EditDoctorProfileViewModel
 
     [Range(0, 80, ErrorMessage = "Enter valid years of experience")]
     public int? YearsExperience { get; set; }
+
+    public string? CurrentImageUrl { get; set; }
+
+    public IFormFile? ProfileImage { get; set; }
 }

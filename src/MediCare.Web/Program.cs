@@ -9,6 +9,7 @@ using MediCare.Web.Infrastructure;
 using MediCare.Web.Realtime;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +34,8 @@ builder.Services
     .AddAccountsFeature(config)     // Malak
     .AddAdminFeature(config)        // Natalie
     .AddAdminManagement();          // Ashraf: admin doctors/patients/appointments screens
+
+builder.Services.AddScoped<IImageStorage, LocalImageStorage>();
 
 builder.Services.AddControllersWithViews();
 
@@ -82,10 +85,20 @@ app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+var uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "uploads");
+Directory.CreateDirectory(uploadsRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsRoot),
+    RequestPath = "/uploads"
+});
+
 app.UseSerilogRequestLogging();
 app.UseRouting();
 app.UseAuthentication();
-if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();
+
+//if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");

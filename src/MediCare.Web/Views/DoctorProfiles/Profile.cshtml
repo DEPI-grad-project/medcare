@@ -16,10 +16,10 @@
 @if (Model.ErrorTitle is not null || Model.Doctor is null)
 {
     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-        Model.ErrorTitle ?? "Doctor not found",
-        Model.ErrorMessage ?? "This doctor profile is unavailable.",
-        "Find a doctor",
-        "/"))
+                Model.ErrorTitle ?? "Doctor not found",
+                Model.ErrorMessage ?? "This doctor profile is unavailable.",
+                "Find a doctor",
+                "/"))
 }
 else
 {
@@ -28,7 +28,16 @@ else
         <div class="col-12 col-lg-8 d-grid gap-4 align-content-start">
             <section class="ui-card" aria-labelledby="doc-heading">
                 <div class="profile-hero">
-                    <span class="doc-arch" aria-hidden="true"><span>@d.Name.Initials()</span></span>
+                    <span class="doc-arch" aria-hidden="true" style="overflow: hidden;">
+                        @if (!string.IsNullOrWhiteSpace(d.ImageUrl))
+                        {
+                            <img src="@d.ImageUrl" alt="@d.Name" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+                        }
+                        else
+                        {
+                            <span>@d.Name.Initials()</span>
+                        }
+                    </span>
                     <div class="profile-hero__meta">
                         <span class="ui-status ui-status--approved">Approved specialist</span>
                         <h1 id="doc-heading" class="profile-hero__title">@d.Name</h1>
@@ -92,18 +101,18 @@ else
                 @if (Model.AvailabilityError is not null)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Error(
-                        "We could not load available dates",
-                        Model.AvailabilityError,
-                        "Try again",
-                        retryUrl))
+                             "We could not load available dates",
+                             Model.AvailabilityError,
+                             "Try again",
+                             retryUrl))
                 }
                 else if (Model.AvailableDates.Count == 0)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Empty(
-                        "No open dates in the next 7 days",
-                        "All upcoming slots are booked or the doctor is away. Try another specialist.",
-                        "Find another doctor",
-                        "/"))
+                             "No open dates in the next 7 days",
+                             "All upcoming slots are booked or the doctor is away. Try another specialist.",
+                             "Find another doctor",
+                             "/"))
                 }
                 else
                 {
@@ -145,8 +154,8 @@ else
                 @if (d.Weekly.Count == 0)
                 {
                     @await Html.PartialAsync("_UiState", UiStateModel.Empty(
-                        "No working hours set",
-                        "Weekly hours have not been published for this doctor yet."))
+                             "No working hours set",
+                             "Weekly hours have not been published for this doctor yet."))
                 }
                 else
                 {

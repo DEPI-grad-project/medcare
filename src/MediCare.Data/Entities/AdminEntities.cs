@@ -19,4 +19,6 @@ public class ClinicSettings
     public bool EmailEnabled { get; set; } = true;
     public bool ApproveDoctorsManually { get; set; } = true;
     public bool AllowDarkMode { get; set; } = true;
+    public string? HeroImagePath { get; set; }
+    public string? SecondaryImagePath { get; set; }
 }

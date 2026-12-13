@@ -16,12 +16,18 @@ public class HomeController : Controller
 {
     private readonly IDoctorDiscoveryService _discovery;
     private readonly ISpecializationService _specs;
+    private readonly IClinicSettingsService _settings;
     private readonly ILogger<HomeController> _log;
 
-    public HomeController(IDoctorDiscoveryService discovery, ISpecializationService specs, ILogger<HomeController> log)
+    public HomeController(
+        IDoctorDiscoveryService discovery,
+        ISpecializationService specs,
+        IClinicSettingsService settings,
+        ILogger<HomeController> log)
     {
         _discovery = discovery;
         _specs = specs;
+        _settings = settings;
         _log = log;
     }
 
@@ -33,6 +39,10 @@ public class HomeController : Controller
 
         try
         {
+            var clinicSettings = await _settings.GetAsync(ct);
+            ViewBag.HeroImageUrl = clinicSettings.HeroImageUrl;
+            ViewBag.SecondaryImageUrl = clinicSettings.SecondaryImageUrl;
+
             specializations = await _specs.ListAsync(ct);
             var result = await _discovery.SearchAsync(filter, ct);
             if (result.Success && result.Data is not null) doctors = result.Data;
@@ -40,7 +50,7 @@ public class HomeController : Controller
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw;   // the visitor left the page
+            throw; // the visitor left the page
         }
         catch (Exception ex)
         {

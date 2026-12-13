@@ -1,4 +1,5 @@
 using MediCare.Services.Contracts.Dtos;
+using Microsoft.AspNetCore.Http;
 
 namespace MediCare.Web.ViewModels;
 
@@ -16,12 +17,25 @@ public class ClinicSettingsForm
     public bool ApproveDoctorsManually { get; set; }
     public bool AllowDarkMode { get; set; }
 
+    public string? HeroImageUrl { get; set; }
+    public string? SecondaryImageUrl { get; set; }
+    public IFormFile? HeroImageFile { get; set; }
+    public IFormFile? SecondaryImageFile { get; set; }
+
     public static ClinicSettingsForm From(ClinicSettingsDto d) => new()
     {
-        ClinicName = d.ClinicName, DefaultSlotMinutes = d.DefaultSlotMinutes, ReminderHours = d.ReminderHours, SmsEnabled = d.SmsEnabled,
-        EmailEnabled = d.EmailEnabled, ApproveDoctorsManually = d.ApproveDoctorsManually, AllowDarkMode = d.AllowDarkMode
+        ClinicName = d.ClinicName,
+        DefaultSlotMinutes = d.DefaultSlotMinutes,
+        ReminderHours = d.ReminderHours,
+        SmsEnabled = d.SmsEnabled,
+        EmailEnabled = d.EmailEnabled,
+        ApproveDoctorsManually = d.ApproveDoctorsManually,
+        AllowDarkMode = d.AllowDarkMode,
+        HeroImageUrl = d.HeroImageUrl,
+        SecondaryImageUrl = d.SecondaryImageUrl
     };
 
     public ClinicSettingsDto ToDto() =>
-        new(ClinicName ?? "", DefaultSlotMinutes, ReminderHours, SmsEnabled, EmailEnabled, ApproveDoctorsManually, AllowDarkMode);
+        new(ClinicName ?? "", DefaultSlotMinutes, ReminderHours, SmsEnabled, EmailEnabled,
+            ApproveDoctorsManually, AllowDarkMode, HeroImageUrl, SecondaryImageUrl);
 }

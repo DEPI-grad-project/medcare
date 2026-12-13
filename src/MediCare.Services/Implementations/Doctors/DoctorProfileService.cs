@@ -127,9 +127,9 @@ public class DoctorProfileService : IDoctorProfileService
     }
 
     public async Task<ServiceResult> UpdateAsync(
-        int doctorId,
-        UpdateDoctorProfileRequest request,
-        CancellationToken ct = default)
+     int doctorId,
+     UpdateDoctorProfileRequest request,
+     CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.City) || request.Fee < 0)
             return ServiceResult.Fail(ErrorCodes.Invalid);
@@ -146,8 +146,10 @@ public class DoctorProfileService : IDoctorProfileService
         doctor.ConsultationFee = request.Fee;
         doctor.YearsExperience = request.YearsExperience;
 
-        await _unitOfWork.CompleteAsync(ct);
+        if (!string.IsNullOrWhiteSpace(request.ProfileImagePath))
+            doctor.ProfileImagePath = request.ProfileImagePath;
 
+        await _unitOfWork.CompleteAsync(ct);
         return ServiceResult.Ok();
     }
 
@@ -194,7 +196,8 @@ public class DoctorProfileService : IDoctorProfileService
             doctor.ConsultationFee,
             doctor.SlotMinutes,
             doctor.Status,
-            doctor.YearsExperience
+            doctor.YearsExperience,
+            doctor.ProfileImagePath
         );
     }
 }

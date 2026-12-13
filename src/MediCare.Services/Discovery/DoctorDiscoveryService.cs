@@ -78,8 +78,8 @@ public class DoctorDiscoveryService : IDoctorDiscoveryService
 
         // ImageUrl stays empty until profile pictures are served from a public URL (ProfileImagePath is a storage path, not a URL).
         return ServiceResult<DoctorDetailsDto>.Ok(new DoctorDetailsDto(
-            doctor.Id, doctor.User.FullName, PrimarySpecialty(doctor), doctor.City, doctor.Hospital, doctor.Bio,
-            doctor.ConsultationFee, doctor.SlotMinutes, doctor.YearsExperience, null, weekly));
+        doctor.Id, doctor.User.FullName, PrimarySpecialty(doctor), doctor.City, doctor.Hospital, doctor.Bio,
+        doctor.ConsultationFee, doctor.SlotMinutes, doctor.YearsExperience, doctor.ProfileImagePath, weekly));
     }
 
     private async Task<PagedResult<DoctorCardDto>> SearchByDateAsync(
@@ -122,7 +122,7 @@ public class DoctorDiscoveryService : IDoctorDiscoveryService
     private DateOnly ClinicToday() => DateOnly.FromDateTime(_clock.ToClinicTime(_clock.UtcNow));
 
     private static DoctorCardDto ToCard(DoctorProfile doctor, DateTime? nextSlotUtc) =>
-        new(doctor.Id, doctor.User.FullName, PrimarySpecialty(doctor), doctor.City, doctor.ConsultationFee, nextSlotUtc);
+    new(doctor.Id, doctor.User.FullName, PrimarySpecialty(doctor), doctor.City, doctor.ConsultationFee, nextSlotUtc, doctor.ProfileImagePath);
 
     private static string PrimarySpecialty(DoctorProfile doctor) =>
         doctor.DoctorSpecializations

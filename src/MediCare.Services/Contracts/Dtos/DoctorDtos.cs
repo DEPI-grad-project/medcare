@@ -3,10 +3,12 @@ using MediCare.Data.Enums;
 namespace MediCare.Services.Contracts.Dtos;
 
 // Owner: Leqaa
-public record DoctorProfileDto(int Id, string UserId, string FullName, int SpecializationId, string Specialty, string City,
-    string? Hospital, string? Bio, decimal Fee, int SlotMinutes, DoctorStatus Status, int? YearsExperience);
+public record DoctorProfileDto(
+    int Id, string UserId, string FullName, int SpecializationId, string Specialty, string City,string? Hospital, string? Bio,
+    decimal Fee, int SlotMinutes, DoctorStatus Status, int? YearsExperience, string? ImageUrl = null);
 public record CreateDoctorProfileRequest(string UserId, string FullName, int SpecializationId, string City, decimal Fee, string? Hospital = null, string? Bio = null, string? LicenseNumber = null);
-public record UpdateDoctorProfileRequest(string City, string? Hospital, string? Bio, decimal Fee, int? YearsExperience);
+public record UpdateDoctorProfileRequest(string City, string? Hospital, string? Bio,
+    decimal Fee, int? YearsExperience, string? ProfileImagePath = null);
 
 public record DayHoursDto(DayOfWeek Day, TimeSpan From, TimeSpan To, bool IsOff);
 public record VacationDto(int Id, DateOnly From, DateOnly To);

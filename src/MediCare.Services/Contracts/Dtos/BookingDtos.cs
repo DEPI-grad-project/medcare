@@ -4,7 +4,7 @@ namespace MediCare.Services.Contracts.Dtos;
 
 // Owner: Mohamed
 public record DoctorFilter(string? Name = null, int? SpecializationId = null, string? City = null, DateOnly? Date = null, int Page = 1, int PageSize = 12);
-public record DoctorCardDto(int Id, string Name, string Specialty, string City, decimal Fee, DateTime? NextSlotUtc);
+public record DoctorCardDto(int Id, string Name, string Specialty, string City, decimal Fee, DateTime? NextSlotUtc ,string? ImageUrl = null);
 public record DoctorDetailsDto(int Id, string Name, string Specialty, string City, string? Hospital, string? Bio,
     decimal Fee, int SlotMinutes, int? YearsExperience, string? ImageUrl, IReadOnlyList<DayHoursDto> Weekly);
 public record SlotDto(DateTime StartUtc, DateTime EndUtc, bool Available);

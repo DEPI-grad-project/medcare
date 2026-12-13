@@ -23,6 +23,7 @@ public class DashboardController : Controller
     private readonly IAppointmentService _appointments;
     private readonly IAdminService _admin;
     private readonly FakeStore _fakeStore;
+    private readonly IImageStorage _imageStorage;
 
     public DashboardController(
         IPatientService patients,
@@ -31,7 +32,8 @@ public class DashboardController : Controller
         IWorkingHoursService workingHours,
         IAppointmentService appointments,
         IAdminService admin,
-        FakeStore fakeStore)
+        FakeStore fakeStore,
+        IImageStorage imageStorage)
     {
         _patients = patients;
         _notifications = notifications;
@@ -40,6 +42,7 @@ public class DashboardController : Controller
         _appointments = appointments;
         _admin = admin;
         _fakeStore = fakeStore;
+        _imageStorage = imageStorage;
     }
 
     public IActionResult Index()
@@ -127,7 +130,8 @@ public class DashboardController : Controller
             Hospital = result.Data.Hospital,
             Bio = result.Data.Bio,
             Fee = result.Data.Fee,
-            YearsExperience = result.Data.YearsExperience
+            YearsExperience = result.Data.YearsExperience,
+            CurrentImageUrl = result.Data.ImageUrl
         };
 
         return View(model);
@@ -153,12 +157,31 @@ public class DashboardController : Controller
         if (!profile.Success || profile.Data is null)
             return NotFound();
 
+        string? newImageUrl = profile.Data.ImageUrl;
+        if (model.ProfileImage is { Length: > 0 })
+        {
+            var upload = await _imageStorage.SaveImageAsync(
+                model.ProfileImage, "doctors", profile.Data.ImageUrl, ct);
+
+            if (!upload.Success)
+            {
+                ModelState.AddModelError(
+                    nameof(model.ProfileImage),
+                    upload.Error ?? "Could not upload image.");
+                model.CurrentImageUrl = profile.Data.ImageUrl;
+                return View(model);
+            }
+
+            newImageUrl = upload.Url;
+        }
+
         var request = new UpdateDoctorProfileRequest(
             model.City,
             model.Hospital,
             model.Bio,
             model.Fee,
-            model.YearsExperience);
+            model.YearsExperience,
+            newImageUrl);
 
         var result = await _doctorProfiles.UpdateAsync(
             profile.Data.Id, request, ct);
@@ -168,7 +191,7 @@ public class DashboardController : Controller
             ModelState.AddModelError(
                 string.Empty,
                 result.Message ?? "Could not update your profile.");
-
+            model.CurrentImageUrl = profile.Data.ImageUrl;
             return View(model);
         }
 
