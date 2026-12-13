@@ -1,13 +1,6 @@
-using MediCare.Data.Enums;
-using MediCare.Services.Contracts.Common;
 using MediCare.Services.Contracts.Dtos;
 
 namespace MediCare.Web.ViewModels;
-
-public sealed record NotificationInboxViewModel(
-    PagedResult<NotificationDto> Page,
-    NotificationType? Type,
-    bool UnreadOnly);
 
 public sealed class NotificationPreferencesEditViewModel
 {
