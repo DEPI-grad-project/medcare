@@ -86,7 +86,7 @@ app.UseStatusCodePagesWithReExecute("/Error/{0}");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-var uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "uploads");
+var uploadsRoot = LocalImageStorage.ResolveRoot(builder.Environment, config);
 Directory.CreateDirectory(uploadsRoot);
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -98,7 +98,7 @@ app.UseSerilogRequestLogging();
 app.UseRouting();
 app.UseAuthentication();
 
-//if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();
+if (app.Environment.IsDevelopment()) app.UseMiddleware<DevRoleMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");

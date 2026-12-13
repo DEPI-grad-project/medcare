@@ -1,117 +1,111 @@
-@model MediCare.Web.ViewModels.AdminSettingsViewModel
+@model AdminSettingsViewModel
 @{
-    ViewData["Title"] = "Clinic Settings";
+    ViewData["Title"] = "Settings";
+    var s = Model.Settings;
+    var toggles = new (string Name, string Label, string Hint, bool On)[]
+    {
+        (nameof(s.SmsEnabled), "SMS reminders", "Sent through Twilio", s.SmsEnabled),
+        (nameof(s.EmailEnabled), "Email notifications", "Sent through SendGrid", s.EmailEnabled),
+        (nameof(s.ApproveDoctorsManually), "Approve new doctors manually", "Hidden until reviewed", s.ApproveDoctorsManually),
+        (nameof(s.AllowDarkMode), "Allow dark mode", "Show the theme toggle to users", s.AllowDarkMode),
+    };
 }
-
-<section class="container py-4" style="max-width: 920px;">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 mb-1">Admin Settings</h1>
-            <p class="text-muted mb-0">Manage clinic configuration, home page banners, and medical specializations.</p>
-        </div>
-        <a asp-controller="Dashboard" asp-action="Admin" class="btn btn-outline-secondary">Back to Admin Dashboard</a>
+<div class="dhead">
+    <div>
+        <div class="eyebrow">Admin</div>
+        <h1>Settings.</h1>
     </div>
+</div>
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">General &amp; Home Page Media</h2>
-            <form asp-action="Save" method="post" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()
-
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label asp-for="Settings.ClinicName" class="form-label fw-semibold">Clinic Name</label>
-                        <input asp-for="Settings.ClinicName" name="ClinicName" class="form-control" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label asp-for="Settings.DefaultSlotMinutes" class="form-label fw-semibold">Slot Minutes</label>
-                        <input asp-for="Settings.DefaultSlotMinutes" name="DefaultSlotMinutes" type="number" class="form-control" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label asp-for="Settings.ReminderHours" class="form-label fw-semibold">Reminder Hours</label>
-                        <input asp-for="Settings.ReminderHours" name="ReminderHours" type="number" class="form-control" />
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Home Page Hero Image</label>
-                        <div class="mb-2">
-                            <img id="heroPreview"
-                                 src="@(string.IsNullOrWhiteSpace(Model.Settings.HeroImageUrl) ? "/images/hero-default.png" : Model.Settings.HeroImageUrl)"
-                                 alt="Hero preview"
-                                 style="width: 100%; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0;" />
-                        </div>
-                        <input type="file"
-                               name="HeroImageFile"
-                               accept=".jpg,.jpeg,.png,.webp"
-                               class="form-control"
-                               onchange="if (this.files && this.files[0]) { document.getElementById('heroPreview').src = URL.createObjectURL(this.files[0]); }" />
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Home Page Secondary Image</label>
-                        <div class="mb-2">
-                            <img id="secondaryPreview"
-                                 src="@(string.IsNullOrWhiteSpace(Model.Settings.SecondaryImageUrl) ? "/images/secondary-default.png" : Model.Settings.SecondaryImageUrl)"
-                                 alt="Secondary preview"
-                                 style="width: 100%; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0;" />
-                        </div>
-                        <input type="file"
-                               name="SecondaryImageFile"
-                               accept=".jpg,.jpeg,.png,.webp"
-                               class="form-control"
-                               onchange="if (this.files && this.files[0]) { document.getElementById('secondaryPreview').src = URL.createObjectURL(this.files[0]); }" />
-                    </div>
-
-                    <div class="col-12 pt-2">
-                        <div class="form-check form-switch mb-2">
-                            <input asp-for="Settings.ApproveDoctorsManually" name="ApproveDoctorsManually" class="form-check-input" type="checkbox" />
-                            <label asp-for="Settings.ApproveDoctorsManually" class="form-check-label">Require manual admin approval for new doctors</label>
-                        </div>
-                        <div class="form-check form-switch mb-2">
-                            <input asp-for="Settings.EmailEnabled" name="EmailEnabled" class="form-check-input" type="checkbox" />
-                            <label asp-for="Settings.EmailEnabled" class="form-check-label">Enable email notifications</label>
-                        </div>
-                        <div class="form-check form-switch mb-2">
-                            <input asp-for="Settings.SmsEnabled" name="SmsEnabled" class="form-check-input" type="checkbox" />
-                            <label asp-for="Settings.SmsEnabled" class="form-check-label">Enable SMS reminders</label>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input asp-for="Settings.AllowDarkMode" name="AllowDarkMode" class="form-check-input" type="checkbox" />
-                            <label asp-for="Settings.AllowDarkMode" class="form-check-label">Allow dark mode theme</label>
-                        </div>
+<div class="dgrid2" style="grid-template-columns:1fr 1.2fr">
+    <div class="card">
+        <h3>Specializations</h3>
+        <form method="post" asp-action="AddSpecialization" class="row-form">
+            <input class="inp" name="name" required maxlength="100" aria-label="New specialization" placeholder="e.g. Neurology" style="margin:0" />
+            <button type="submit" class="btn dark">Add</button>
+        </form>
+        <div class="list">
+            @if (Model.Specializations.Count == 0)
+            {
+                <div class="it"><div><b>No specializations yet</b><small>Add the first one above.</small></div></div>
+            }
+            @foreach (var sp in Model.Specializations)
+            {
+                <div class="it">
+                    <div><b>@sp.Name</b><small>@sp.DoctorCount @(sp.DoctorCount == 1 ? "doctor" : "doctors")</small></div>
+                    <div class="sp">
+                        @if (sp.DoctorCount == 0)
+                        {
+                            <form method="post" asp-action="RemoveSpecialization" asp-route-id="@sp.Id">
+                                <button type="submit" class="btn out sm">Remove</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <small title="Move its doctors to another specialization first">In use</small>
+                        }
                     </div>
                 </div>
-
-                <div class="mt-4 text-end">
-                    <button type="submit" class="btn btn-primary px-4">Save Settings</button>
-                </div>
-            </form>
+            }
         </div>
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">Specializations</h2>
-            <form asp-action="AddSpecialization" method="post" class="d-flex gap-2 mb-3">
-                @Html.AntiForgeryToken()
-                <input type="text" name="name" class="form-control" placeholder="New specialization name..." required />
-                <button type="submit" class="btn btn-outline-primary">Add</button>
-            </form>
-
-            <div class="d-flex flex-wrap gap-2">
-                @foreach (var spec in Model.Specializations)
-                {
-                    <form asp-action="RemoveSpecialization" asp-route-id="@spec.Id" method="post" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 px-3 py-2">
-                            @spec.Name
-                            <button type="submit" class="btn-close" style="font-size: 0.65rem;" aria-label="Remove"></button>
-                        </span>
-                    </form>
-                }
+    <form class="card" method="post" asp-action="Save" enctype="multipart/form-data" style="align-self:start">
+        <h3>Clinic settings</h3>
+        <label class="lbl" for="ClinicName">Clinic name</label>
+        <input class="inp" id="ClinicName" name="ClinicName" value="@s.ClinicName" required maxlength="150" />
+        <div class="two">
+            <div>
+                <label class="lbl" for="DefaultSlotMinutes">Default slot (minutes)</label>
+                <input class="inp" id="DefaultSlotMinutes" name="DefaultSlotMinutes" type="number" min="5" max="240" value="@s.DefaultSlotMinutes" required />
+            </div>
+            <div>
+                <label class="lbl" for="ReminderHours">Reminder (hours before)</label>
+                <input class="inp" id="ReminderHours" name="ReminderHours" type="number" min="1" max="168" value="@s.ReminderHours" required />
             </div>
         </div>
-    </div>
-</section>
+        <h3 style="margin-top:20px">Home page images</h3>
+        @foreach (var im in new[] { (Field: "HeroImageFile", Label: "Hero image", Url: s.HeroImageUrl), (Field: "SecondaryImageFile", Label: "Secondary image", Url: s.SecondaryImageUrl) })
+        {
+            <label class="lbl" for="@im.Field">@im.Label</label>
+            @if (!string.IsNullOrWhiteSpace(im.Url))
+            {
+                <img id="@(im.Field)Preview" src="@im.Url" alt="@im.Label preview" style="display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:8px" />
+            }
+            else
+            {
+                <img id="@(im.Field)Preview" alt="@im.Label preview" hidden style="display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:8px" />
+                <small class="muted" id="@(im.Field)Empty" style="display:block;margin-bottom:8px">No image yet. The default artwork is shown.</small>
+            }
+            <input class="inp" type="file" id="@im.Field" name="@im.Field" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                   data-preview="@(im.Field)Preview" data-empty="@(im.Field)Empty" />
+        }
+        <small class="muted" style="display:block;margin-top:6px">JPG, PNG or WEBP, up to 5 MB. Leave empty to keep the current image.</small>
+        <div class="list">
+            @foreach (var t in toggles)
+            {
+                <label class="it" for="@t.Name">
+                    <div><b>@t.Label</b><small>@t.Hint</small></div>
+                    <div class="sp"><input type="checkbox" class="sw" role="switch" id="@t.Name" name="@t.Name" value="true" checked="@t.On" /></div>
+                </label>
+            }
+        </div>
+        <button type="submit" class="btn blue" style="margin-top:16px">Save changes</button>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+    document.querySelectorAll('input[type=file][data-preview]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { alert('Image size must not exceed 5 MB.'); input.value = ''; return; }
+            var img = document.getElementById(input.dataset.preview);
+            var hint = document.getElementById(input.dataset.empty);
+            img.src = URL.createObjectURL(file); img.hidden = false;
+            if (hint) hint.hidden = true;
+        });
+    });
+</script>
+}

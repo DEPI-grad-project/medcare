@@ -157,22 +157,17 @@ public class DashboardController : Controller
         if (!profile.Success || profile.Data is null)
             return NotFound();
 
-        string? newImageUrl = profile.Data.ImageUrl;
+        string? uploadedUrl = null;
         if (model.ProfileImage is { Length: > 0 })
         {
-            var upload = await _imageStorage.SaveImageAsync(
-                model.ProfileImage, "doctors", profile.Data.ImageUrl, ct);
-
+            var upload = await _imageStorage.SaveImageAsync(model.ProfileImage, "doctors", ct);
             if (!upload.Success)
             {
-                ModelState.AddModelError(
-                    nameof(model.ProfileImage),
-                    upload.Error ?? "Could not upload image.");
+                ModelState.AddModelError(nameof(model.ProfileImage), upload.Error ?? "Could not upload image.");
                 model.CurrentImageUrl = profile.Data.ImageUrl;
                 return View(model);
             }
-
-            newImageUrl = upload.Url;
+            uploadedUrl = upload.Url;
         }
 
         var request = new UpdateDoctorProfileRequest(
@@ -181,19 +176,23 @@ public class DashboardController : Controller
             model.Bio,
             model.Fee,
             model.YearsExperience,
-            newImageUrl);
+            uploadedUrl);
 
         var result = await _doctorProfiles.UpdateAsync(
             profile.Data.Id, request, ct);
 
         if (!result.Success)
         {
+            _imageStorage.DeleteIfLocalUpload(uploadedUrl);   // the new file is not referenced by anything
             ModelState.AddModelError(
                 string.Empty,
                 result.Message ?? "Could not update your profile.");
             model.CurrentImageUrl = profile.Data.ImageUrl;
             return View(model);
         }
+
+        if (uploadedUrl is not null)
+            _imageStorage.DeleteIfLocalUpload(profile.Data.ImageUrl);   // old photo goes only after the save worked
 
         TempData["DashboardMessage"] =
             "Your profile was updated successfully.";

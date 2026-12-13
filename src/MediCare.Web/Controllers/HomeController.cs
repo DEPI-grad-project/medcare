@@ -39,9 +39,16 @@ public class HomeController : Controller
 
         try
         {
-            var clinicSettings = await _settings.GetAsync(ct);
-            ViewBag.HeroImageUrl = clinicSettings.HeroImageUrl;
-            ViewBag.SecondaryImageUrl = clinicSettings.SecondaryImageUrl;
+            try
+            {
+                var clinicSettings = await _settings.GetAsync(ct);
+                ViewBag.HeroImageUrl = clinicSettings.HeroImageUrl;
+                ViewBag.SecondaryImageUrl = clinicSettings.SecondaryImageUrl;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.LogWarning(ex, "Home page banner images could not be loaded; showing the default hero");
+            }
 
             specializations = await _specs.ListAsync(ct);
             var result = await _discovery.SearchAsync(filter, ct);

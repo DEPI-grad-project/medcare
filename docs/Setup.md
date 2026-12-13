@@ -88,3 +88,9 @@ GitHub Actions (`.github/workflows/ci.yml`) builds and tests every push and pull
 | `The Cairo time zone was not found` | Install time zone data (`apt install tzdata` on Linux). |
 | Sign-in says the doctor is pending | Approve the doctor in Admin → Doctors first. |
 | HTTPS certificate warning | `dotnet dev-certs https --trust`. |
+
+## Uploaded images (doctor photos, home page banners)
+
+Files are stored under `src/MediCare.Web/App_Data/uploads/{doctors,home}` and served at `/uploads/...`.
+The folder is git-ignored. In production set `Storage:UploadsRoot` (env var `Storage__UploadsRoot`) to a folder that
+survives deployments, for example `/home/uploads` on Azure App Service, otherwise a redeploy can remove the images.

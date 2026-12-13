@@ -1,4 +1,5 @@
 using MediCare.Services.Contracts.Dtos;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 
 namespace MediCare.Web.ViewModels;
@@ -19,8 +20,8 @@ public class ClinicSettingsForm
 
     public string? HeroImageUrl { get; set; }
     public string? SecondaryImageUrl { get; set; }
-    public IFormFile? HeroImageFile { get; set; }
-    public IFormFile? SecondaryImageFile { get; set; }
+    [JsonIgnore] public IFormFile? HeroImageFile { get; set; }
+    [JsonIgnore] public IFormFile? SecondaryImageFile { get; set; }
 
     public static ClinicSettingsForm From(ClinicSettingsDto d) => new()
     {
